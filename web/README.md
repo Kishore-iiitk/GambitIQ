@@ -6,6 +6,8 @@ Next.js front end for GambitIQ. See the [main README](../README.md) for the over
 npm install   # copies the Stockfish engine into public/engine (scripts/copy-engine.mjs)
 npm run dev   # http://localhost:3000
 npm test      # Vitest unit tests
+npm run test:engine    # slower: real Stockfish on a known game
+npm run data:openings  # rebuild the opening book
 npm run lint
 npm run build
 ```
@@ -16,6 +18,13 @@ npm run build
 | `src/lib/engine.ts` | Stockfish Web Worker wrapper (UCI) |
 | `src/lib/uci.ts` | Parses engine `info` lines, converts scores to White's view |
 | `src/lib/score.ts` | Win% (Lichess formula) and score formatting |
+| `src/lib/classify.ts` | Move labels (Book … Blunder) and per-move accuracy |
+| `src/lib/material.ts` | Material counting and sacrifice detection |
+| `src/lib/accuracy.ts` | Game accuracy per player (Lichess method) |
+| `src/lib/openings.ts` | Opening book lookup (`public/data/openings.json`) |
+| `src/lib/review.ts` | Game-line correction, labels, counts, accuracy for a whole game |
 | `src/lib/san.ts` | Engine lines (UCI) → readable SAN |
 | `src/hooks/useGameAnalysis.ts` | Analyses a game position by position, streaming results |
-| `src/components/` | Board, eval bar, eval graph, move list, engine lines |
+| `src/hooks/useGameReview.ts` | Loads the opening book and builds the review as results arrive |
+| `src/components/` | Board, eval bar, eval graph, move list, engine lines, move insight, summary |
+| `scripts/build-openings.mjs` | Builds the opening book from the Lichess opening list (CC0) |

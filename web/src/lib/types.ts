@@ -39,6 +39,12 @@ export interface GameMove {
   uci: string;
   from: string;
   to: string;
+  /** Piece that moved: p, n, b, r, q, k. */
+  piece: string;
+  /** Piece captured by this move, if any. */
+  captured?: string;
+  /** Piece promoted to, if any. */
+  promotion?: string;
   fenBefore: string;
   fenAfter: string;
 }

@@ -1,6 +1,6 @@
 {
   "name": "gambitiq-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "postinstall": "node scripts/copy-engine.mjs",
@@ -9,7 +9,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:engine": "vitest run engine",
+    "data:openings": "node scripts/build-openings.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

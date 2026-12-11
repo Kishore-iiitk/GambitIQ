@@ -6,8 +6,11 @@ import EngineLines from "./EngineLines";
 import EvalBar from "./EvalBar";
 import EvalGraph from "./EvalGraph";
 import GameHeader, { playerLabel } from "./GameHeader";
+import GameSummary from "./GameSummary";
+import MoveInsight from "./MoveInsight";
 import MoveList from "./MoveList";
 import { useGameAnalysis } from "@/hooks/useGameAnalysis";
+import { useGameReview } from "@/hooks/useGameReview";
 import type { ParsedGame } from "@/lib/types";
 
 interface Props {
@@ -17,6 +20,7 @@ interface Props {
 
 export default function ReviewView({ game, depth }: Props) {
   const { results, status, analyzedCount, error } = useGameAnalysis(game, depth);
+  const review = useGameReview(game, results);
   const [ply, setPly] = useState(0);
   const [orientation, setOrientation] = useState<"white" | "black">("white");
 
@@ -48,9 +52,14 @@ export default function ReviewView({ game, depth }: Props) {
   const fen = game.fens[ply];
   const analysis = results[ply];
   const lastMove = ply > 0 ? game.moves[ply - 1] : null;
+  const lastReview = ply > 0 ? (review?.moves[ply - 1] ?? null) : null;
   const total = game.fens.length;
-  const topLabel = playerLabel(game.headers, orientation === "white" ? "Black" : "White");
-  const bottomLabel = playerLabel(game.headers, orientation === "white" ? "White" : "Black");
+  const whiteName = playerLabel(game.headers, "White");
+  const blackName = playerLabel(game.headers, "Black");
+  const accuracy = review?.accuracy;
+  const top = orientation === "white" ? { name: blackName, acc: accuracy?.black } : { name: whiteName, acc: accuracy?.white };
+  const bottom = orientation === "white" ? { name: whiteName, acc: accuracy?.white } : { name: blackName, acc: accuracy?.black };
+  const reviews = review?.moves ?? game.moves.map(() => null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,7 +69,7 @@ export default function ReviewView({ game, depth }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex flex-col gap-1.5">
-          <PlayerTag label={topLabel} />
+          <PlayerTag label={top.name} accuracy={top.acc} />
           <div className="flex gap-2">
             <EvalBar score={analysis?.lines[0]?.score ?? null} orientation={orientation} />
             <div className="w-[min(82vw,560px)]">
@@ -68,16 +77,18 @@ export default function ReviewView({ game, depth }: Props) {
                 fen={fen}
                 orientation={orientation}
                 lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null}
+                lastMoveLabel={lastReview?.label ?? null}
                 bestMove={analysis?.bestMove ?? null}
               />
             </div>
           </div>
-          <PlayerTag label={bottomLabel} />
+          <PlayerTag label={bottom.name} accuracy={bottom.acc} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
+          <MoveInsight move={lastMove} review={lastReview} opening={review?.opening ?? null} />
           <EngineLines fen={fen} analysis={analysis} status={status} />
-          <MoveList moves={game.moves} ply={ply} onSelectPly={goTo} />
+          <MoveList moves={game.moves} reviews={reviews} ply={ply} onSelectPly={goTo} />
           <div className="flex gap-2" role="group" aria-label="Move navigation">
             <NavButton label="First move" onClick={() => goTo(0)}>⏮</NavButton>
             <NavButton label="Previous move" onClick={() => goTo(ply - 1)}>◀</NavButton>
@@ -89,13 +100,24 @@ export default function ReviewView({ game, depth }: Props) {
         </div>
       </div>
 
-      <EvalGraph moves={game.moves} results={results} ply={ply} onSelectPly={goTo} />
+      <EvalGraph moves={game.moves} results={results} reviews={reviews} ply={ply} onSelectPly={goTo} />
+
+      <GameSummary review={review} whiteName={whiteName} blackName={blackName} />
     </div>
   );
 }
 
-function PlayerTag({ label }: { label: string }) {
-  return <div className="pl-11 text-sm font-medium text-zinc-300">{label}</div>;
+function PlayerTag({ label, accuracy }: { label: string; accuracy: number | null | undefined }) {
+  return (
+    <div className="flex items-center justify-between pl-11 text-sm font-medium text-zinc-300">
+      <span className="truncate">{label}</span>
+      {accuracy != null && (
+        <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-200" title="Accuracy">
+          {accuracy.toFixed(1)}%
+        </span>
+      )}
+    </div>
+  );
 }
 
 function NavButton({ label, onClick, children }: { label: string; onClick: () => void; children: string }) {

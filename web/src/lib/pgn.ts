@@ -32,6 +32,9 @@ export function parsePgn(input: string): ParsedGame {
     uci: m.from + m.to + (m.promotion ?? ""),
     from: m.from,
     to: m.to,
+    piece: m.piece,
+    ...(m.captured && { captured: m.captured }),
+    ...(m.promotion && { promotion: m.promotion }),
     fenBefore: m.before,
     fenAfter: m.after,
   }));

@@ -1,21 +1,40 @@
 # GambitIQ
 
-Chess game review in the browser. Paste a game in PGN and GambitIQ analyses every position with Stockfish: the engine's best lines, an evaluation bar and an evaluation graph for the whole game.
+**Live:** [gambitiq.vercel.app](https://gambitiq.vercel.app)
 
-Move-by-move labels (Brilliant, Great, Best, … Blunder), accuracy for both players and a personal coach are next. See the [roadmap](ROADMAP.md).
+Chess game review in the browser. Paste a game in PGN and GambitIQ analyses every position with Stockfish, labels every move from Brilliant to Blunder, and scores both players' accuracy.
 
-## Features (v0.1)
+A personal coach, a data pipeline and ML models are next. See the [roadmap](ROADMAP.md).
+
+## Features (v0.2)
 
 - Paste a PGN or upload a `.pgn` file (Lichess and Chess.com exports work, including clocks, comments and variations)
 - Stockfish 19 analysis of every position, top 3 lines each, at a depth you choose
-- Results stream in while you browse; nothing waits for the full game
-- Board with best-move arrow and last-move highlight, flip, keyboard navigation
-- Evaluation bar and clickable evaluation graph (White's winning chance per move)
+- Move labels: Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder
+- Accuracy for both players (Lichess's published method) and a game summary
+- Opening detection from the Lichess opening database (3,800+ named lines)
+- Board with label badge, best-move arrow and last-move highlight; flip; keyboard navigation
+- Evaluation bar and clickable evaluation graph with markers for key moments
 - Private by design: the engine runs in your browser, your games never leave your device
+
+## How moves are labelled
+
+Engine scores become the mover's **winning chance** (Lichess's logistic model). A move's **loss** is how much winning chance it gives away compared with the best move.
+
+| Label | Rule |
+|---|---|
+| Book | Still inside known opening theory |
+| Brilliant | Near-best (loss < 2%), gives up ≥ 2 pawns of material, and the mover is not worse afterwards |
+| Great | The engine's top move when the second-best move loses ≥ 15% (not forced, not a recapture, not mate in one) |
+| Best | The engine's top move |
+| Excellent / Good | Loss < 2% / < 5% |
+| Inaccuracy / Mistake / Blunder | Loss < 10% / < 20% / ≥ 20% |
+
+Each position is analysed on its own, so the engine sometimes misjudges a move and only sees the truth one move later. Before labelling, GambitIQ walks the game backwards and re-scores every played move with the evaluation of the position it actually led to, so a correct move is never penalised for the engine's blind spot.
 
 ## How it works
 
-```
+```text
 Browser
 ┌───────────────────────────────────────────────────────────┐
 │ PGN ──► chess.js ──► positions (FEN)                      │
@@ -24,13 +43,16 @@ Browser
 │              Stockfish 19 (WebAssembly, Web Worker)       │
 │                         │  UCI: top 3 lines per position  │
 │                         ▼                                 │
-│   board · eval bar · engine lines · eval graph (Recharts) │
+│   game-line correction → labels · accuracy · opening      │
+│                         │                                 │
+│                         ▼                                 │
+│   board · eval bar · engine lines · eval graph · summary  │
 └───────────────────────────────────────────────────────────┘
 ```
 
 The engine runs client-side so analysis costs nothing to host and scales with the number of users. Engine scores are converted to White's winning chance with the logistic model published by Lichess:
 
-```
+```text
 Win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · centipawns)) − 1)
 ```
 
@@ -55,11 +77,13 @@ cd web
 npm install      # also copies the Stockfish engine into public/engine
 npm run dev      # http://localhost:3000
 npm test         # unit tests
+npm run test:engine    # slower: reviews a known game with real Stockfish
+npm run data:openings  # rebuild public/data/openings.json from the Lichess opening list
 ```
 
 ## Project layout
 
-```
+```text
 GambitIQ/
 ├── web/        Next.js app (deployed to Vercel)
 ├── ROADMAP.md  build plan: review → labels → backend → data pipeline → ML → coach
@@ -69,3 +93,5 @@ GambitIQ/
 ## License
 
 GPL-3.0, because GambitIQ ships the Stockfish engine, which is GPL-3.0. See [LICENSE](LICENSE).
+
+Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).

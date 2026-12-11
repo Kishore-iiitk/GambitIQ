@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { MoveReview } from "@/lib/classify";
 import type { GameMove } from "@/lib/types";
+import { LabelBadge } from "./labels";
 
 interface Props {
   moves: GameMove[];
+  /** reviews[i] belongs to moves[i]. */
+  reviews: (MoveReview | null)[];
   ply: number;
   onSelectPly: (ply: number) => void;
 }
@@ -29,7 +33,7 @@ function toRows(moves: GameMove[]): Row[] {
   return rows;
 }
 
-export default function MoveList({ moves, ply, onSelectPly }: Props) {
+export default function MoveList({ moves, reviews, ply, onSelectPly }: Props) {
   const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -39,16 +43,18 @@ export default function MoveList({ moves, ply, onSelectPly }: Props) {
   const cell = (move: GameMove | null) => {
     if (!move) return <span className="px-2 py-1 text-zinc-600">…</span>;
     const active = move.ply === ply;
+    const review = reviews[move.ply - 1];
     return (
       <button
         ref={active ? activeRef : undefined}
         onClick={() => onSelectPly(move.ply)}
         aria-current={active ? "true" : undefined}
-        className={`w-full rounded px-2 py-1 text-left font-mono ${
+        className={`flex w-full items-center justify-between gap-1 rounded px-2 py-1 text-left font-mono ${
           active ? "bg-sky-600 text-white" : "text-zinc-200 hover:bg-zinc-800"
         }`}
       >
-        {move.san}
+        <span>{move.san}</span>
+        {review && <LabelBadge label={review.label} />}
       </button>
     );
   };

@@ -20,30 +20,52 @@ interface Waiter {
   reject: (err: Error) => void;
 }
 
+/** How the engine is reached: a Web Worker in the browser, the npm module in Node tests. */
+export interface EngineTransport {
+  send(command: string): void;
+  /** Register the handler that receives the engine's output, one call per message. */
+  listen(onOutput: (text: string) => void, onError: (err: Error) => void): void;
+  terminate(): void;
+}
+
+export function workerTransport(url: string = ENGINE_URL): EngineTransport {
+  const worker = new Worker(url);
+  return {
+    send: (command) => worker.postMessage(command),
+    listen(onOutput, onError) {
+      worker.onmessage = (event: MessageEvent) =>
+        onOutput(typeof event.data === "string" ? event.data : String(event.data));
+      worker.onerror = (event) => {
+        event.preventDefault();
+        onError(new Error(`Stockfish failed to load: ${event.message || "unknown error"}`));
+      };
+    },
+    terminate: () => worker.terminate(),
+  };
+}
+
 /**
- * Thin wrapper around Stockfish running in a Web Worker.
- * Talks UCI over postMessage. Calls to `analyze` must not overlap: await each one.
+ * Thin wrapper around Stockfish speaking UCI.
+ * Calls to `analyze` must not overlap: await each one.
  */
 export class StockfishEngine {
-  private worker: Worker;
+  private transport: EngineTransport;
   private waiters = new Set<Waiter>();
   private initPromise: Promise<void> | null = null;
   private currentMultiPv = 1;
   private terminated = false;
 
-  constructor(url: string = ENGINE_URL) {
-    this.worker = new Worker(url);
-    this.worker.onmessage = (event: MessageEvent) => {
-      const text = typeof event.data === "string" ? event.data : String(event.data);
-      for (const line of text.split("\n")) {
-        if (!line) continue;
-        for (const waiter of [...this.waiters]) waiter.onLine(line);
-      }
-    };
-    this.worker.onerror = (event) => {
-      event.preventDefault();
-      this.failAll(new Error(`Stockfish failed to load: ${event.message || "unknown error"}`));
-    };
+  constructor(transport: EngineTransport = workerTransport()) {
+    this.transport = transport;
+    transport.listen(
+      (text) => {
+        for (const line of text.split("\n")) {
+          if (!line) continue;
+          for (const waiter of [...this.waiters]) waiter.onLine(line);
+        }
+      },
+      (err) => this.failAll(err),
+    );
   }
 
   /** Start the UCI handshake. Safe to call more than once. */
@@ -107,13 +129,13 @@ export class StockfishEngine {
   terminate(): void {
     if (this.terminated) return;
     this.terminated = true;
-    this.worker.terminate();
+    this.transport.terminate();
     this.failAll(new EngineTerminatedError());
   }
 
   private send(command: string): void {
     if (this.terminated) throw new EngineTerminatedError();
-    this.worker.postMessage(command);
+    this.transport.send(command);
   }
 
   private async isReady(): Promise<void> {

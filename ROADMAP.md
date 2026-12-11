@@ -42,19 +42,21 @@ Accuracy  = 103.1668 · e^(−0.04354 · loss) − 3.1669             (per move,
 
 Game accuracy combines per-move accuracies (volatility-weighted mean + harmonic mean, as Lichess does).
 
+**Game-line correction.** Each position is analysed separately, so the engine can misjudge a move at one position and only see the truth one move later (e.g. in the Opera Game it rates 15...Nxd7 at +3.5, then finds mate in 2 after it). Before labelling, the game is walked backwards: the played move's score at each position is replaced by the (already corrected) score of the position it led to, and the best line is re-picked. Labels and accuracy use the corrected scores; the eval bar, graph and engine lines show the engine's raw output.
+
 Labels are checked in this order; the first match wins:
 
 | Label | Rule (starting thresholds, to be tuned on real data) |
 |---|---|
-| **Book** | Position is in the opening database (`lichess-org/chess-openings`) |
-| **Brilliant** | Best or near-best move that sacrifices material, when the position was not already winning |
-| **Great** | Engine's top move **and** the only one that holds: 2nd-best line loses ≥ 15% win chance; not forced (more than one legal move, not a simple recapture) |
+| **Book** | Every move so far is in the opening database (`lichess-org/chess-openings`) |
+| **Brilliant** | Loss < 2%, gives up ≥ 2 pawns of material, mover not worse afterwards (win% ≥ 50). Sacrifice = the moved piece can be taken at a loss, or the opponent's best reply captures and the mover's best answer leaves them ≥ 2 down |
+| **Great** | Engine's top move **and** the only one that holds: 2nd-best line loses ≥ 15% win chance; not forced, not a recapture, not mate in one |
 | **Best** | Matches the engine's top move |
 | **Excellent** | loss < 2% |
 | **Good** | loss 2–5% |
 | **Inaccuracy** | loss 5–10% |
 | **Mistake** | loss 10–20% |
-| **Blunder** | loss > 20% |
+| **Blunder** | loss ≥ 20% |
 
 ## Phases
 
@@ -64,14 +66,15 @@ Labels are checked in this order; the first match wins:
 - [x] Board with best-move arrow, last-move highlight, flip, keyboard navigation
 - [x] Evaluation bar, engine lines, clickable evaluation graph
 - [x] Unit tests (Vitest)
-- [ ] Deploy to Vercel
+- [x] Deploy to Vercel: [gambitiq.vercel.app](https://gambitiq.vercel.app)
 
-### Phase 2: Labels & accuracy
-- [ ] Win% loss per move, per-move and game accuracy for both players
-- [ ] Book detection from the openings dataset
-- [ ] Brilliant / Great / Best … Blunder classification
-- [ ] Label badges on moves and board, summary table per player
-- [ ] Tests on known games
+### Phase 2: Labels & accuracy ✅
+- [x] Win% loss per move, per-move and game accuracy for both players
+- [x] Book detection and opening name from the openings dataset
+- [x] Brilliant / Great / Best … Blunder classification
+- [x] Game-line correction for engine blind spots
+- [x] Label badges on moves and board, move explanation, summary table per player, graph markers
+- [x] Tests on known games (`npm run test:engine` reviews the Opera Game with real Stockfish)
 
 ### Phase 3: Backend & database
 - [ ] FastAPI service on Render; Postgres on Neon or Supabase (Render's free Postgres expires after 30 days)

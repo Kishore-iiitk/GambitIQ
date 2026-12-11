@@ -1,12 +1,15 @@
 "use client";
 
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { MoveLabel, MoveReview } from "@/lib/classify";
 import { formatScore, winPercent } from "@/lib/score";
 import type { GameMove, PositionAnalysis } from "@/lib/types";
+import { LABEL_META } from "./labels";
 
 interface Props {
   moves: GameMove[];
   results: (PositionAnalysis | null)[];
+  reviews: (MoveReview | null)[];
   ply: number;
   onSelectPly: (ply: number) => void;
 }
@@ -16,17 +19,23 @@ interface Point {
   white: number | null;
   label: string;
   evalText: string;
+  moveLabel: MoveLabel | null;
 }
 
-export default function EvalGraph({ moves, results, ply, onSelectPly }: Props) {
+/** Only moves worth spotting at a glance get a marker on the graph. */
+const MARKED: ReadonlySet<MoveLabel> = new Set(["brilliant", "great", "mistake", "blunder"]);
+
+export default function EvalGraph({ moves, results, reviews, ply, onSelectPly }: Props) {
   const data: Point[] = results.map((result, i) => {
     const score = result?.lines[0]?.score;
     const move = i > 0 ? moves[i - 1] : null;
+    const review = i > 0 ? reviews[i - 1] : null;
     return {
       ply: i,
       white: score ? winPercent(score) : null,
       label: move ? `${move.moveNumber}${move.color === "w" ? "." : "..."} ${move.san}` : "Start",
       evalText: score ? formatScore(score) : "…",
+      moveLabel: review?.label ?? null,
     };
   });
 
@@ -35,7 +44,7 @@ export default function EvalGraph({ moves, results, ply, onSelectPly }: Props) {
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
-          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+          margin={{ top: 6, right: 6, bottom: 6, left: 6 }}
           onClick={(state) => {
             const index = Number(state?.activeTooltipIndex);
             if (Number.isInteger(index)) onSelectPly(index);
@@ -54,6 +63,11 @@ export default function EvalGraph({ moves, results, ply, onSelectPly }: Props) {
               return (
                 <div className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200">
                   {point.label} <span className="ml-1 font-mono text-zinc-400">{point.evalText}</span>
+                  {point.moveLabel && (
+                    <span className="ml-1" style={{ color: LABEL_META[point.moveLabel].background }}>
+                      {LABEL_META[point.moveLabel].name}
+                    </span>
+                  )}
                 </div>
               );
             }}
@@ -68,6 +82,21 @@ export default function EvalGraph({ moves, results, ply, onSelectPly }: Props) {
             fillOpacity={0.9}
             isAnimationActive={false}
             connectNulls={false}
+            dot={({ cx, cy, payload, index }) => {
+              const label = (payload as Point).moveLabel;
+              if (!label || !MARKED.has(label) || cx == null || cy == null) return null;
+              return (
+                <circle
+                  key={index}
+                  cx={cx}
+                  cy={cy}
+                  r={4}
+                  fill={LABEL_META[label].background}
+                  stroke="#18181b"
+                  strokeWidth={1.5}
+                />
+              );
+            }}
           />
         </AreaChart>
       </ResponsiveContainer>
