@@ -9,17 +9,22 @@ import GameHeader, { playerLabel } from "./GameHeader";
 import GameSummary from "./GameSummary";
 import MoveInsight from "./MoveInsight";
 import MoveList from "./MoveList";
+import ShareBar from "./ShareBar";
 import { useGameAnalysis } from "@/hooks/useGameAnalysis";
 import { useGameReview } from "@/hooks/useGameReview";
-import type { ParsedGame } from "@/lib/types";
+import { apiEnabled, type GameOrigin } from "@/lib/api";
+import type { ParsedGame, PositionAnalysis } from "@/lib/types";
 
 interface Props {
   game: ParsedGame;
   depth: number;
+  origin: GameOrigin;
+  /** A saved review: engine results to show instead of running Stockfish, and its share slug. */
+  saved?: { results: PositionAnalysis[]; slug: string };
 }
 
-export default function ReviewView({ game, depth }: Props) {
-  const { results, status, analyzedCount, error } = useGameAnalysis(game, depth);
+export default function ReviewView({ game, depth, origin, saved }: Props) {
+  const { results, status, analyzedCount, error } = useGameAnalysis(game, depth, saved?.results);
   const review = useGameReview(game, results);
   const [ply, setPly] = useState(0);
   const [orientation, setOrientation] = useState<"white" | "black">("white");
@@ -66,6 +71,18 @@ export default function ReviewView({ game, depth }: Props) {
       <GameHeader headers={game.headers} />
 
       <AnalysisProgress status={status} done={analyzedCount} total={total} depth={depth} error={error} />
+
+      {apiEnabled && (
+        <ShareBar
+          game={game}
+          results={results}
+          review={review}
+          depth={depth}
+          origin={origin}
+          initialSlug={saved?.slug}
+          analysisDone={status === "done"}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex flex-col gap-1.5">

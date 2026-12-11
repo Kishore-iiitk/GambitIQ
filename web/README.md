@@ -12,6 +12,8 @@ npm run lint
 npm run build
 ```
 
+Set `NEXT_PUBLIC_API_URL` (e.g. in `.env.local`) to the API's address to turn on importing and sharing. It is read at build time, so on Vercel a change needs a redeploy.
+
 | Path | Purpose |
 |---|---|
 | `src/lib/pgn.ts` | PGN → moves and positions (chess.js) |
@@ -24,7 +26,9 @@ npm run build
 | `src/lib/openings.ts` | Opening book lookup (`public/data/openings.json`) |
 | `src/lib/review.ts` | Game-line correction, labels, counts, accuracy for a whole game |
 | `src/lib/san.ts` | Engine lines (UCI) → readable SAN |
+| `src/lib/api.ts` | API client: save and load reviews, import games |
 | `src/hooks/useGameAnalysis.ts` | Analyses a game position by position, streaming results |
 | `src/hooks/useGameReview.ts` | Loads the opening book and builds the review as results arrive |
-| `src/components/` | Board, eval bar, eval graph, move list, engine lines, move insight, summary |
+| `src/components/` | Board, eval bar, eval graph, move list, engine lines, move insight, summary, import panel, share bar |
+| `src/app/r/[slug]/` | Shared review page |
 | `scripts/build-openings.mjs` | Builds the opening book from the Lichess opening list (CC0) |

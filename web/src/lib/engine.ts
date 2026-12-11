@@ -3,6 +3,8 @@ import type { PositionAnalysis } from "./types";
 
 /** Copied from node_modules/stockfish into public/engine by scripts/copy-engine.mjs. */
 export const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
+/** Stored with saved reviews so analyses from different engines can be told apart. */
+export const ENGINE_NAME = "stockfish-19-lite";
 
 export interface AnalyzeOptions {
   depth: number;

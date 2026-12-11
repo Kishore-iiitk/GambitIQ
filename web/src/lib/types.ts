@@ -50,6 +50,8 @@ export interface GameMove {
 }
 
 export interface ParsedGame {
+  /** The PGN text of this game (only the first game if several were pasted). */
+  pgn: string;
   headers: Record<string, string>;
   moves: GameMove[];
   /** fens[0] is the starting position; fens[i] is the position after move i. */

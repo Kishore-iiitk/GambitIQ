@@ -77,9 +77,9 @@ Labels are checked in this order; the first match wins:
 - [x] Tests on known games (`npm run test:engine` reviews the Opera Game with real Stockfish)
 
 ### Phase 3: Backend & database
-- [ ] FastAPI service on Render; Postgres on Neon or Supabase (Render's free Postgres expires after 30 days)
-- [ ] Save reviews with shareable links
-- [ ] Import games by Lichess / Chess.com username (public APIs)
+- [x] FastAPI service on Render; Postgres on Neon (Render's free Postgres expires after 30 days)
+- [x] Save reviews with shareable links
+- [x] Import games by Lichess / Chess.com username (public APIs)
 - [ ] Personal stats dashboard (SQL analytics: accuracy over time, blunders by opening and game phase)
 
 ### Phase 4: Coach v1 (rule-based)

@@ -40,6 +40,7 @@ export function parsePgn(input: string): ParsedGame {
   }));
 
   return {
+    pgn: text.trim(),
     headers: chess.getHeaders(),
     moves,
     fens: [moves[0].fenBefore, ...moves.map((m) => m.fenAfter)],

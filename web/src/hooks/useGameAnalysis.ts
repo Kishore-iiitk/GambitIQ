@@ -19,14 +19,16 @@ const MULTI_PV = 3;
 /**
  * Analyse every position of `game` with Stockfish, one after another, streaming results
  * so the user can browse while analysis continues.
+ * With `preloaded` results (a saved review) the engine is not started at all.
  * The parent should remount this hook (via `key`) for a new game or depth.
  */
-export function useGameAnalysis(game: ParsedGame, depth: number): GameAnalysis {
-  const [results, setResults] = useState<(PositionAnalysis | null)[]>(() => game.fens.map(() => null));
-  const [status, setStatus] = useState<AnalysisStatus>("loading-engine");
+export function useGameAnalysis(game: ParsedGame, depth: number, preloaded?: PositionAnalysis[]): GameAnalysis {
+  const [results, setResults] = useState<(PositionAnalysis | null)[]>(() => preloaded ?? game.fens.map(() => null));
+  const [status, setStatus] = useState<AnalysisStatus>(preloaded ? "done" : "loading-engine");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (preloaded) return;
     let cancelled = false;
     const engine = new StockfishEngine();
 
@@ -57,7 +59,7 @@ export function useGameAnalysis(game: ParsedGame, depth: number): GameAnalysis {
       cancelled = true;
       engine.terminate();
     };
-  }, [game, depth]);
+  }, [game, depth, preloaded]);
 
   return {
     results,

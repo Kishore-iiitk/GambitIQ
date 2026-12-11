@@ -2,20 +2,22 @@
 
 **Live:** [gambitiq.vercel.app](https://gambitiq.vercel.app)
 
-Chess game review in the browser. Paste a game in PGN and GambitIQ analyses every position with Stockfish, labels every move from Brilliant to Blunder, and scores both players' accuracy.
+Chess game review in the browser. Paste a game in PGN (or import one from Lichess or Chess.com) and GambitIQ analyses every position with Stockfish, labels every move from Brilliant to Blunder, and scores both players' accuracy.
 
 A personal coach, a data pipeline and ML models are next. See the [roadmap](ROADMAP.md).
 
-## Features (v0.2)
+## Features (v0.3)
 
 - Paste a PGN or upload a `.pgn` file (Lichess and Chess.com exports work, including clocks, comments and variations)
+- Import your recent games by Lichess or Chess.com username
 - Stockfish 19 analysis of every position, top 3 lines each, at a depth you choose
 - Move labels: Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder
 - Accuracy for both players (Lichess's published method) and a game summary
 - Opening detection from the Lichess opening database (3,800+ named lines)
 - Board with label badge, best-move arrow and last-move highlight; flip; keyboard navigation
 - Evaluation bar and clickable evaluation graph with markers for key moments
-- Private by design: the engine runs in your browser, your games never leave your device
+- Save a review and share it with a link; the shared page opens instantly, with no re-analysis
+- Private by default: the engine runs in your browser, and a game is only sent to the server when you choose to share it
 
 ## How moves are labelled
 
@@ -35,22 +37,22 @@ Each position is analysed on its own, so the engine sometimes misjudges a move a
 ## How it works
 
 ```text
-Browser
-┌───────────────────────────────────────────────────────────┐
-│ PGN ──► chess.js ──► positions (FEN)                      │
-│                         │                                 │
-│                         ▼                                 │
-│              Stockfish 19 (WebAssembly, Web Worker)       │
-│                         │  UCI: top 3 lines per position  │
-│                         ▼                                 │
-│   game-line correction → labels · accuracy · opening      │
+Browser (Vercel)                                              API (Render)          Postgres (Neon)
+┌───────────────────────────────────────────────────────────┐ ┌───────────────────┐ ┌──────────────┐
+│ PGN ──► chess.js ──► positions (FEN)                      │ │ FastAPI           │ │ games        │
+│                         │                                 │ │  POST /reviews ───┼─► moves        │
+│                         ▼                                 │ │  GET  /reviews/id │ └──────────────┘
+│              Stockfish 19 (WebAssembly, Web Worker)       │ │  GET  /import/... ┼─► Lichess and
+│                         │  UCI: top 3 lines per position  │ └─────────▲─────────┘   Chess.com APIs
+│                         ▼                                 │           │
+│   game-line correction → labels · accuracy · opening ─────┼── share ──┘
 │                         │                                 │
 │                         ▼                                 │
 │   board · eval bar · engine lines · eval graph · summary  │
 └───────────────────────────────────────────────────────────┘
 ```
 
-The engine runs client-side so analysis costs nothing to host and scales with the number of users. Engine scores are converted to White's winning chance with the logistic model published by Lichess:
+The engine runs client-side so analysis costs nothing to host and scales with the number of users. The API only stores finished reviews (one row per game, one row per move, ready for SQL analysis) and fetches games from Lichess and Chess.com. Engine scores are converted to White's winning chance with the logistic model published by Lichess:
 
 ```text
 Win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · centipawns)) − 1)
@@ -65,8 +67,10 @@ Win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · centipawns)) − 1)
 | Board | react-chessboard |
 | Engine | Stockfish 19 lite (stockfish.js, WebAssembly) |
 | Charts | Recharts |
-| Tests | Vitest |
-| Hosting | Vercel |
+| API | FastAPI, SQLAlchemy, python-chess, httpx |
+| Database | PostgreSQL (Neon); SQLite locally |
+| Tests | Vitest, pytest |
+| Hosting | Vercel (web), Render (API) |
 
 ## Run locally
 
@@ -81,11 +85,15 @@ npm run test:engine    # slower: reviews a known game with real Stockfish
 npm run data:openings  # rebuild public/data/openings.json from the Lichess opening list
 ```
 
+The review works without the API. To enable importing and sharing, run the API (see [api/README.md](api/README.md)) and start the web app with `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
+
 ## Project layout
 
 ```text
 GambitIQ/
 ├── web/        Next.js app (deployed to Vercel)
+├── api/        FastAPI service (deployed to Render)
+├── render.yaml Render Blueprint for the API
 ├── ROADMAP.md  build plan: review → labels → backend → data pipeline → ML → coach
 └── LICENSE     GPL-3.0
 ```

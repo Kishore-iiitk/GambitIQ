@@ -4,12 +4,17 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Python (future api/ and pipeline/)
+# Python (api/ and future pipeline/)
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 .ipynb_checkpoints/
+.pytest_cache/
+
+# Local SQLite databases
+*.db
+*.db-journal
 
 # Data and models (large files stay out of git)
 /data/
