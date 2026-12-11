@@ -9,6 +9,8 @@ interface Props {
   fen: string;
   analysis: PositionAnalysis | null;
   status: AnalysisStatus;
+  /** Play the first move of a line on the board. */
+  onPlayMove?: (uci: string) => void;
 }
 
 function gameOverText(fen: string): string | null {
@@ -18,7 +20,7 @@ function gameOverText(fen: string): string | null {
   return null;
 }
 
-export default function EngineLines({ fen, analysis, status }: Props) {
+export default function EngineLines({ fen, analysis, status, onPlayMove }: Props) {
   let body: ReactNode;
 
   const over = gameOverText(fen);
@@ -34,13 +36,19 @@ export default function EngineLines({ fen, analysis, status }: Props) {
     body = (
       <ol className="flex flex-col gap-1">
         {analysis.lines.map((line) => (
-          <li key={line.multipv} className="flex items-start gap-2 rounded px-2 py-1 hover:bg-zinc-800/60">
-            <span className="w-14 shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-zinc-100">
-              {formatScore(line.score)}
-            </span>
-            <span className="truncate font-mono text-xs leading-5 text-zinc-300" title={formatSanLine(pvToSan(fen, line.pv, 30))}>
-              {formatSanLine(pvToSan(fen, line.pv, 10))}
-            </span>
+          <li key={line.multipv}>
+            <button
+              type="button"
+              disabled={!onPlayMove || line.pv.length === 0}
+              onClick={() => onPlayMove?.(line.pv[0])}
+              title={`Play this line: ${formatSanLine(pvToSan(fen, line.pv, 30))}`}
+              className="flex w-full items-start gap-2 rounded px-2 py-1 text-left enabled:hover:bg-zinc-800/60"
+            >
+              <span className="w-14 shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-zinc-100">
+                {formatScore(line.score)}
+              </span>
+              <span className="truncate font-mono text-xs leading-5 text-zinc-300">{formatSanLine(pvToSan(fen, line.pv, 10))}</span>
+            </button>
           </li>
         ))}
       </ol>

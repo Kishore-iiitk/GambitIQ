@@ -56,6 +56,7 @@ export class StockfishEngine {
   private initPromise: Promise<void> | null = null;
   private currentMultiPv = 1;
   private terminated = false;
+  private searching = false;
 
   constructor(transport: EngineTransport = workerTransport()) {
     this.transport = transport;
@@ -113,7 +114,13 @@ export class StockfishEngine {
 
     this.send(`position fen ${fen}`);
     this.send(`go depth ${depth}`);
-    const bestMoveLine = await done;
+    this.searching = true;
+    let bestMoveLine: string;
+    try {
+      bestMoveLine = await done;
+    } finally {
+      this.searching = false;
+    }
 
     const best = bestMoveLine.split(/\s+/)[1];
     const lines = [...latest.values()]
@@ -126,6 +133,11 @@ export class StockfishEngine {
       lines,
       bestMove: best && best !== "(none)" ? best : null,
     };
+  }
+
+  /** End the current search early; its `analyze` call resolves with what was found so far. */
+  stop(): void {
+    if (this.searching && !this.terminated) this.transport.send("stop");
   }
 
   terminate(): void {

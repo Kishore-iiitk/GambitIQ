@@ -1,7 +1,25 @@
-import { Chess } from "chess.js";
+import { Chess, type Move } from "chess.js";
 import type { GameMove, ParsedGame } from "./types";
 
 export class PgnError extends Error {}
+
+/** Convert a chess.js move into the app's move record. */
+export function toGameMove(m: Move, ply: number): GameMove {
+  return {
+    ply,
+    moveNumber: Number(m.before.split(" ")[5]) || 1,
+    color: m.color,
+    san: m.san,
+    uci: m.from + m.to + (m.promotion ?? ""),
+    from: m.from,
+    to: m.to,
+    piece: m.piece,
+    ...(m.captured && { captured: m.captured }),
+    ...(m.promotion && { promotion: m.promotion }),
+    fenBefore: m.before,
+    fenAfter: m.after,
+  };
+}
 
 /** If several games are pasted, keep only the first one. */
 function firstGame(text: string): string {
@@ -24,20 +42,7 @@ export function parsePgn(input: string): ParsedGame {
   const history = chess.history({ verbose: true });
   if (history.length === 0) throw new PgnError("This PGN has no moves to review.");
 
-  const moves: GameMove[] = history.map((m, i) => ({
-    ply: i + 1,
-    moveNumber: Number(m.before.split(" ")[5]) || 1,
-    color: m.color,
-    san: m.san,
-    uci: m.from + m.to + (m.promotion ?? ""),
-    from: m.from,
-    to: m.to,
-    piece: m.piece,
-    ...(m.captured && { captured: m.captured }),
-    ...(m.promotion && { promotion: m.promotion }),
-    fenBefore: m.before,
-    fenAfter: m.after,
-  }));
+  const moves: GameMove[] = history.map((m, i) => toGameMove(m, i + 1));
 
   return {
     pgn: text.trim(),

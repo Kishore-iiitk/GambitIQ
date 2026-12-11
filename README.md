@@ -15,6 +15,7 @@ A personal coach, a data pipeline and ML models are next. See the [roadmap](ROAD
 - Accuracy for both players (Lichess's published method) and a game summary
 - Opening detection from the Lichess opening database (3,800+ named lines)
 - Board with label badge, best-move arrow and last-move highlight; flip; keyboard navigation
+- Explore your own ideas: move pieces (drag or click) or click an engine line, and Stockfish analyses and labels every move of the side line
 - Evaluation bar and clickable evaluation graph with markers for key moments
 - Save a review and share it with a link; the shared page opens instantly, with no re-analysis
 - Private by default: the engine runs in your browser, and a game is only sent to the server when you choose to share it

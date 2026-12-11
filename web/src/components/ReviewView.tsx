@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import Board from "./Board";
 import EngineLines from "./EngineLines";
 import EvalBar from "./EvalBar";
 import EvalGraph from "./EvalGraph";
+import ExplorePanel from "./ExplorePanel";
 import GameHeader, { playerLabel } from "./GameHeader";
 import GameSummary from "./GameSummary";
 import MoveInsight from "./MoveInsight";
@@ -12,8 +13,20 @@ import MoveList from "./MoveList";
 import ShareBar from "./ShareBar";
 import { useGameAnalysis } from "@/hooks/useGameAnalysis";
 import { useGameReview } from "@/hooks/useGameReview";
+import { useLiveAnalysis } from "@/hooks/useLiveAnalysis";
 import { apiEnabled, type GameOrigin } from "@/lib/api";
-import type { ParsedGame, PositionAnalysis } from "@/lib/types";
+import { classifyMove } from "@/lib/classify";
+import {
+  exploreReducer,
+  initialExplore,
+  playMove,
+  shownFen,
+  shownMoves,
+  uciToInput,
+  type ExploreAction,
+  type MoveInput,
+} from "@/lib/explore";
+import type { GameMove, ParsedGame, PositionAnalysis } from "@/lib/types";
 
 interface Props {
   game: ParsedGame;
@@ -26,26 +39,32 @@ interface Props {
 export default function ReviewView({ game, depth, origin, saved }: Props) {
   const { results, status, analyzedCount, error } = useGameAnalysis(game, depth, saved?.results);
   const review = useGameReview(game, results);
-  const [ply, setPly] = useState(0);
+  const live = useLiveAnalysis(depth);
+  const [nav, dispatch] = useReducer(
+    (state: typeof initialExplore, action: ExploreAction) => exploreReducer(state, action, game.moves),
+    initialExplore,
+  );
   const [orientation, setOrientation] = useState<"white" | "black">("white");
 
+  const { ply, variation } = nav;
   const lastPly = game.moves.length;
-  const goTo = (target: number) => setPly(Math.max(0, Math.min(lastPly, target)));
+  const goTo = (target: number) => dispatch({ type: "goto", ply: target });
   const flip = () => setOrientation((o) => (o === "white" ? "black" : "white"));
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-      const step: Record<string, (p: number) => number> = {
-        ArrowLeft: (p) => p - 1,
-        ArrowRight: (p) => p + 1,
-        Home: () => 0,
-        End: () => lastPly,
+      const actions: Record<string, ExploreAction> = {
+        ArrowLeft: { type: "back" },
+        ArrowRight: { type: "forward" },
+        Home: { type: "goto", ply: 0 },
+        End: { type: "goto", ply: lastPly },
+        Escape: { type: "exit" },
       };
-      if (step[event.key]) {
+      if (actions[event.key]) {
         event.preventDefault();
-        setPly((p) => Math.max(0, Math.min(lastPly, step[event.key](p))));
+        dispatch(actions[event.key]);
       } else if (event.key === "f") {
         setOrientation((o) => (o === "white" ? "black" : "white"));
       }
@@ -54,10 +73,41 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [lastPly]);
 
-  const fen = game.fens[ply];
-  const analysis = results[ply];
-  const lastMove = ply > 0 ? game.moves[ply - 1] : null;
-  const lastReview = ply > 0 ? (review?.moves[ply - 1] ?? null) : null;
+  // Analysis of any position: the game's own analysis first, then side-line analysis.
+  const gameIndexByFen = useMemo(() => new Map(game.fens.map((f, i) => [f, i])), [game]);
+  const analysisFor = (f: string): PositionAnalysis | null => {
+    const i = gameIndexByFen.get(f);
+    return (i !== undefined ? results[i] : null) ?? live.get(f);
+  };
+
+  const fen = shownFen(nav, game.fens);
+  const inSideLine = variation !== null && nav.index > 0;
+  const { last: lastMove } = shownMoves(nav, game.moves);
+  const analysis = inSideLine ? analysisFor(fen) : results[ply];
+
+  // While exploring, analyse the position on screen, and the one before it so the move can be labelled.
+  const wantedFens = inSideLine ? [fen, lastMove!.fenBefore].filter((f) => !analysisFor(f)) : [];
+  const wantedKey = wantedFens.join("|");
+  useEffect(() => {
+    live.want(wantedKey ? wantedKey.split("|") : []);
+  }, [live, wantedKey]);
+
+  const labelSideMove = (move: GameMove, previous: GameMove | null) => {
+    const before = analysisFor(move.fenBefore);
+    const after = analysisFor(move.fenAfter);
+    return before && after ? classifyMove({ move, previousMove: previous, before, after, inBook: false }) : null;
+  };
+  const sideReviews = variation
+    ? variation.moves.map((m, i) => labelSideMove(m, i > 0 ? variation.moves[i - 1] : (game.moves[variation.startPly - 1] ?? null)))
+    : [];
+  const lastReview = inSideLine ? sideReviews[nav.index - 1] : ply > 0 ? (review?.moves[ply - 1] ?? null) : null;
+
+  const handleMove = (input: MoveInput): boolean => {
+    const move = playMove(fen, input);
+    if (!move) return false;
+    dispatch({ type: "play", move });
+    return true;
+  };
   const total = game.fens.length;
   const whiteName = playerLabel(game.headers, "White");
   const blackName = playerLabel(game.headers, "Black");
@@ -96,6 +146,7 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
                 lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null}
                 lastMoveLabel={lastReview?.label ?? null}
                 bestMove={analysis?.bestMove ?? null}
+                onMove={handleMove}
               />
             </div>
           </div>
@@ -103,17 +154,35 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
-          <MoveInsight move={lastMove} review={lastReview} opening={review?.opening ?? null} />
-          <EngineLines fen={fen} analysis={analysis} status={status} />
+          <MoveInsight move={lastMove} review={lastReview ?? null} opening={review?.opening ?? null} />
+          {variation && (
+            <ExplorePanel
+              from={game.moves[variation.startPly - 1] ?? null}
+              moves={variation.moves}
+              reviews={sideReviews}
+              index={nav.index}
+              onSeek={(index) => dispatch({ type: "seek", index })}
+              onExit={() => dispatch({ type: "exit" })}
+            />
+          )}
+          <EngineLines
+            fen={fen}
+            analysis={analysis}
+            status={inSideLine ? "analyzing" : status}
+            onPlayMove={(uci) => handleMove(uciToInput(uci))}
+          />
           <MoveList moves={game.moves} reviews={reviews} ply={ply} onSelectPly={goTo} />
           <div className="flex gap-2" role="group" aria-label="Move navigation">
             <NavButton label="First move" onClick={() => goTo(0)}>⏮</NavButton>
-            <NavButton label="Previous move" onClick={() => goTo(ply - 1)}>◀</NavButton>
-            <NavButton label="Next move" onClick={() => goTo(ply + 1)}>▶</NavButton>
+            <NavButton label="Previous move" onClick={() => dispatch({ type: "back" })}>◀</NavButton>
+            <NavButton label="Next move" onClick={() => dispatch({ type: "forward" })}>▶</NavButton>
             <NavButton label="Last move" onClick={() => goTo(lastPly)}>⏭</NavButton>
             <NavButton label="Flip board" onClick={flip}>⇅</NavButton>
           </div>
-          <p className="text-xs text-zinc-500">Keys: ← → to step, Home/End to jump, F to flip.</p>
+          <p className="text-xs text-zinc-500">
+            Move pieces or click an engine line to explore other moves. Keys: ← → to step, Home/End to jump, Esc to
+            return to the game, F to flip.
+          </p>
         </div>
       </div>
 
