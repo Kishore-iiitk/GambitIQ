@@ -1,0 +1,68 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { EngineTerminatedError, StockfishEngine } from "@/lib/engine";
+import type { ParsedGame, PositionAnalysis } from "@/lib/types";
+
+export type AnalysisStatus = "loading-engine" | "analyzing" | "done" | "error";
+
+export interface GameAnalysis {
+  /** results[i] is the analysis of game.fens[i], or null while pending. */
+  results: (PositionAnalysis | null)[];
+  status: AnalysisStatus;
+  analyzedCount: number;
+  error: string | null;
+}
+
+const MULTI_PV = 3;
+
+/**
+ * Analyse every position of `game` with Stockfish, one after another, streaming results
+ * so the user can browse while analysis continues.
+ * The parent should remount this hook (via `key`) for a new game or depth.
+ */
+export function useGameAnalysis(game: ParsedGame, depth: number): GameAnalysis {
+  const [results, setResults] = useState<(PositionAnalysis | null)[]>(() => game.fens.map(() => null));
+  const [status, setStatus] = useState<AnalysisStatus>("loading-engine");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const engine = new StockfishEngine();
+
+    (async () => {
+      try {
+        await engine.newGame();
+        if (cancelled) return;
+        setStatus("analyzing");
+
+        for (let i = 0; i < game.fens.length; i++) {
+          const analysis = await engine.analyze(game.fens[i], { depth, multiPv: MULTI_PV });
+          if (cancelled) return;
+          setResults((prev) => {
+            const next = prev.slice();
+            next[i] = analysis;
+            return next;
+          });
+        }
+        setStatus("done");
+      } catch (err) {
+        if (cancelled || err instanceof EngineTerminatedError) return;
+        setStatus("error");
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      engine.terminate();
+    };
+  }, [game, depth]);
+
+  return {
+    results,
+    status,
+    analyzedCount: results.filter(Boolean).length,
+    error,
+  };
+}

@@ -1,0 +1,124 @@
+# GambitIQ Roadmap
+
+GambitIQ starts as a chess game review app and grows into an end-to-end data product: data pipeline, statistics, machine learning and a coach built from scratch (no paid LLM APIs).
+
+## Architecture
+
+```
+Browser (Vercel)                         API (Render)              DB (Neon / Supabase)
+┌─────────────────────────────┐   JSON   ┌──────────────────┐     ┌──────────┐
+│ PGN → chess.js              │ ───────► │ FastAPI          │ ──► │ Postgres │
+│ Stockfish WASM (Web Worker) │ ◄─────── │ ML models, stats │     └──────────┘
+│ Board, eval graph, labels   │          │ coach            │
+└─────────────────────────────┘          └──────────────────┘
+```
+
+Stockfish runs in the user's browser, not on the server. Free server tiers (e.g. Render: 0.1 CPU, 512 MB) are far too slow for engine analysis; the browser uses the visitor's own CPU, costs nothing and scales with users.
+
+## Where Stockfish is used
+
+| Phase | Role |
+|---|---|
+| 1. Review | Analyses every position live in the browser (top 3 lines) |
+| 2. Labels & accuracy | Its scores become win%, accuracy and move labels; the top 3 lines make "Great" detectable |
+| 3. Backend | Results are stored with saved games, so shared reviews load instantly |
+| 4. Coach v1 | Confirms detected tactics (is the piece really lost? was there a mate?) |
+| 5. Pipeline | Mostly not needed: Lichess dumps already include evals; used only to fill gaps |
+| 6. ML | Defines the labels models learn from (blunders, accuracy, missed tactics) |
+| 7. DL | Training targets for the position network |
+| 8. Coach v3 | Supplies the facts the commentary model turns into sentences |
+
+Where it runs: **browser** for live reviews; **local machine / Colab** (native binary via `python-chess`) for bulk data; **never** on the free API server.
+
+## Move labels
+
+Scores are converted to the mover's winning chance (Lichess formula):
+
+```
+Win%      = 50 + 50 · (2 / (1 + e^(−0.00368208 · cp)) − 1)     (cp capped at ±1000)
+loss      = mover's Win% before the move − mover's Win% after it
+Accuracy  = 103.1668 · e^(−0.04354 · loss) − 3.1669             (per move, clamped 0–100)
+```
+
+Game accuracy combines per-move accuracies (volatility-weighted mean + harmonic mean, as Lichess does).
+
+Labels are checked in this order; the first match wins:
+
+| Label | Rule (starting thresholds, to be tuned on real data) |
+|---|---|
+| **Book** | Position is in the opening database (`lichess-org/chess-openings`) |
+| **Brilliant** | Best or near-best move that sacrifices material, when the position was not already winning |
+| **Great** | Engine's top move **and** the only one that holds: 2nd-best line loses ≥ 15% win chance; not forced (more than one legal move, not a simple recapture) |
+| **Best** | Matches the engine's top move |
+| **Excellent** | loss < 2% |
+| **Good** | loss 2–5% |
+| **Inaccuracy** | loss 5–10% |
+| **Mistake** | loss 10–20% |
+| **Blunder** | loss > 20% |
+
+## Phases
+
+### Phase 1: Review in the browser ✅
+- [x] Next.js app, PGN paste / file upload, robust parsing (clocks, comments, variations, custom start positions)
+- [x] Stockfish 19 lite (WASM, Web Worker), top 3 lines per position, selectable depth (default 14)
+- [x] Board with best-move arrow, last-move highlight, flip, keyboard navigation
+- [x] Evaluation bar, engine lines, clickable evaluation graph
+- [x] Unit tests (Vitest)
+- [ ] Deploy to Vercel
+
+### Phase 2: Labels & accuracy
+- [ ] Win% loss per move, per-move and game accuracy for both players
+- [ ] Book detection from the openings dataset
+- [ ] Brilliant / Great / Best … Blunder classification
+- [ ] Label badges on moves and board, summary table per player
+- [ ] Tests on known games
+
+### Phase 3: Backend & database
+- [ ] FastAPI service on Render; Postgres on Neon or Supabase (Render's free Postgres expires after 30 days)
+- [ ] Save reviews with shareable links
+- [ ] Import games by Lichess / Chess.com username (public APIs)
+- [ ] Personal stats dashboard (SQL analytics: accuracy over time, blunders by opening and game phase)
+
+### Phase 4: Coach v1 (rule-based)
+- [ ] Tactic detectors: hanging pieces, forks, pins, skewers, discovered attacks, back-rank threats, missed mates, trapped pieces
+- [ ] Template explanations grounded in engine facts
+
+### Phase 5: Data pipeline
+- [ ] ETL: Lichess monthly dumps (games with `%eval` / `%clk`) and puzzle database → Parquet / Postgres
+- [ ] Scheduled runs with GitHub Actions
+- [ ] EDA notebooks; win-probability curve fitted per rating band vs the Lichess constant
+
+### Phase 6: Coach v2 & ML
+- [ ] Weakness profile per player (motif, phase, opening, time pressure)
+- [ ] Puzzle recommender targeting weak themes at the right difficulty
+- [ ] Rating estimator from a single game (LightGBM), with a model card
+
+### Phase 7: Deep learning
+- [ ] Board-plane network (8×8×12) predicting blunder risk / human move; trained on Kaggle/Colab, exported to ONNX
+
+### Phase 8: Coach v3 (optional)
+- [ ] Small fine-tuned commentary model (e.g. Flan-T5-small) turning structured facts into sentences; hosted on Hugging Face Spaces
+
+## Data science skills covered
+
+| Skill | Where |
+|---|---|
+| Python | FastAPI, python-chess, pipelines, training |
+| Statistics | Logistic win-probability, calibration by rating, hypothesis tests (e.g. time pressure vs blunders) |
+| SQL | Games / moves / openings schema, analytical queries, window functions |
+| Data handling | PGN parsing, mate scores, multi-GB compressed dumps, Parquet |
+| Visualisation | Eval graph, dashboards, EDA notebooks |
+| ETL | Lichess dumps → features → warehouse, scheduled |
+| ML | Rating estimator, blunder-risk model, recommender, clustering |
+| DL | Position network (PyTorch → ONNX) |
+| NLP | Coach v3 commentary model |
+
+## Free hosting
+
+| Service | Use | Note |
+|---|---|---|
+| Vercel (Hobby) | Web app | Root Directory = `web` |
+| Render (free) | FastAPI | Sleeps after 15 min idle; ~1 min cold start |
+| Neon / Supabase | Postgres | Free tiers |
+| Kaggle / Colab | Model training | Free GPUs |
+| Hugging Face Spaces | Larger models | Free CPU tier with more RAM than Render |

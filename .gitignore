@@ -1,0 +1,23 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python (future api/ and pipeline/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data and models (large files stay out of git)
+data/
+*.parquet
+*.zst
+*.onnx
+
+# Secrets
+.env
+.env.*
+!.env.example

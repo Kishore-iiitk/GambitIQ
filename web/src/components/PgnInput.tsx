@@ -1,0 +1,111 @@
+"use client";
+
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { parsePgn, PgnError } from "@/lib/pgn";
+import { SAMPLE_PGN } from "@/lib/sampleGames";
+import type { ParsedGame } from "@/lib/types";
+
+export const DEPTH_OPTIONS = [
+  { depth: 12, label: "Fast", hint: "depth 12" },
+  { depth: 14, label: "Balanced", hint: "depth 14" },
+  { depth: 16, label: "Deep", hint: "depth 16" },
+  { depth: 18, label: "Deepest", hint: "depth 18, slow" },
+] as const;
+
+export const DEFAULT_DEPTH = 14;
+
+interface Props {
+  onSubmit: (game: ParsedGame, depth: number) => void;
+}
+
+export default function PgnInput({ onSubmit }: Props) {
+  const [pgn, setPgn] = useState("");
+  const [depth, setDepth] = useState<number>(DEFAULT_DEPTH);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    try {
+      onSubmit(parsePgn(pgn), depth);
+    } catch (err) {
+      setError(err instanceof PgnError ? err.message : "Something went wrong reading this PGN.");
+    }
+  }
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setPgn(await file.text());
+    setError(null);
+    event.target.value = "";
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <label htmlFor="pgn" className="text-sm font-medium text-zinc-300">
+        Paste your game in PGN format
+      </label>
+      <textarea
+        id="pgn"
+        value={pgn}
+        onChange={(e) => {
+          setPgn(e.target.value);
+          setError(null);
+        }}
+        rows={12}
+        spellCheck={false}
+        placeholder={'[White "You"]\n[Black "Opponent"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 ...'}
+        className="w-full resize-y rounded-lg border border-zinc-700 bg-zinc-900 p-3 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+      />
+
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button
+          type="button"
+          onClick={() => {
+            setPgn(SAMPLE_PGN);
+            setError(null);
+          }}
+          className="rounded-md border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800"
+        >
+          Load sample game
+        </button>
+        <label className="cursor-pointer rounded-md border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800">
+          Upload .pgn
+          <input type="file" accept=".pgn,.txt,text/plain" onChange={handleFile} className="sr-only" />
+        </label>
+
+        <label className="ml-auto flex items-center gap-2 text-zinc-400">
+          Analysis
+          <select
+            value={depth}
+            onChange={(e) => setDepth(Number(e.target.value))}
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100"
+          >
+            {DEPTH_OPTIONS.map((o) => (
+              <option key={o.depth} value={o.depth}>
+                {o.label} ({o.hint})
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={!pgn.trim()}
+        className="rounded-lg bg-sky-600 px-4 py-2.5 font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Review game
+      </button>
+      <p className="text-center text-xs text-zinc-500">
+        Analysis runs in your browser with Stockfish. Your game never leaves your device.
+      </p>
+    </form>
+  );
+}
