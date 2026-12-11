@@ -37,7 +37,7 @@ interface Props {
 }
 
 export default function ReviewView({ game, depth, origin, saved }: Props) {
-  const { results, status, analyzedCount, error, threads } = useGameAnalysis(game, depth, saved?.results);
+  const { results, status, analyzedCount, error } = useGameAnalysis(game, depth, saved?.results);
   const review = useGameReview(game, results);
   const live = useLiveAnalysis(depth);
   const [nav, dispatch] = useReducer(
@@ -120,7 +120,7 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
     <div className="flex flex-col gap-4">
       <GameHeader headers={game.headers} />
 
-      <AnalysisProgress status={status} done={analyzedCount} total={total} depth={depth} threads={threads} error={error} />
+      <AnalysisProgress status={status} done={analyzedCount} total={total} depth={depth} error={error} />
 
       {apiEnabled && (
         <ShareBar
@@ -225,14 +225,12 @@ function AnalysisProgress({
   done,
   total,
   depth,
-  threads,
   error,
 }: {
   status: string;
   done: number;
   total: number;
   depth: number;
-  threads: number;
   error: string | null;
 }) {
   if (status === "error") {
@@ -248,7 +246,7 @@ function AnalysisProgress({
       ? "Loading Stockfish…"
       : status === "done"
         ? `Analysis complete · ${total} positions · depth ${depth}`
-        : `Analysing position ${Math.min(done + 1, total)} of ${total} · depth ${depth}${threads > 1 ? ` · ${threads} CPU cores` : ""}`;
+        : `Analysing position ${Math.min(done + 1, total)} of ${total} · depth ${depth}`;
   return (
     <div className="flex flex-col gap-1">
       <div className="text-xs text-zinc-400" aria-live="polite">

@@ -12,9 +12,6 @@ const dest = join(root, "public", "engine");
 const files = [
   ["bin/stockfish-19-lite-single.js", "stockfish-19-lite-single.js"],
   ["bin/stockfish-19-lite-single.wasm", "stockfish-19-lite-single.wasm"],
-  // Multi-threaded build: needs a cross-origin isolated page (headers in next.config.ts).
-  ["bin/stockfish-19-lite.js", "stockfish-19-lite.js"],
-  ["bin/stockfish-19-lite.wasm", "stockfish-19-lite.wasm"],
   // Stockfish is GPL-3.0: ship its licence next to the engine.
   ["Copying.txt", "COPYING.txt"],
 ];

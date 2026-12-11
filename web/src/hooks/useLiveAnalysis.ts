@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createEngine } from "@/lib/engineSettings";
+import { StockfishEngine } from "@/lib/engine";
 import { LiveAnalyzer } from "@/lib/liveAnalysis";
 import type { PositionAnalysis } from "@/lib/types";
 
@@ -29,7 +29,7 @@ export function useLiveAnalysis(depth: number) {
       /** Positions to analyse now, most important first. An empty list stops any search. */
       want(fens: string[]) {
         if (fens.length === 0 && !ref.current) return;
-        ref.current ??= new LiveAnalyzer(() => createEngine("explore").engine, { depth, multiPv: MULTI_PV }, () =>
+        ref.current ??= new LiveAnalyzer(() => new StockfishEngine(), { depth, multiPv: MULTI_PV }, () =>
           setVersion((v) => v + 1),
         );
         ref.current.want(fens);

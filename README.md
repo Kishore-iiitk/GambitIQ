@@ -10,7 +10,7 @@ A personal coach, a data pipeline and ML models are next. See the [roadmap](ROAD
 
 - Paste a PGN or upload a `.pgn` file (Lichess and Chess.com exports work, including clocks, comments and variations)
 - Import your recent games by Lichess or Chess.com username
-- Stockfish 19 analysis of every position, top 3 lines each, at a depth you choose; uses several CPU cores where the browser allows it (optional)
+- Stockfish 19 analysis of every position, top 3 lines each, at a depth you choose
 - Move labels: Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder
 - Accuracy for both players (Lichess's published method) and a game summary
 - Opening detection from the Lichess opening database (3,800+ named lines)
