@@ -1,10 +1,12 @@
 # Render Blueprint for the GambitIQ API (https://render.com/docs/blueprint-spec).
-# The database lives on Neon (free Postgres that doesn't expire); paste its connection string when Render asks.
+# The database lives on Neon (free Postgres that doesn't expire), in AWS Singapore next to this service;
+# paste its connection string when Render asks.
 services:
   - type: web
     name: gambitiq-api
     runtime: python
     plan: free
+    region: singapore # same region as the Neon database (AWS ap-southeast-1)
     rootDir: api
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
