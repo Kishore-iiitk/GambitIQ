@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EngineTerminatedError, StockfishEngine } from "@/lib/engine";
+import { EngineTerminatedError } from "@/lib/engine";
+import { createEngine } from "@/lib/engineSettings";
 import type { ParsedGame, PositionAnalysis } from "@/lib/types";
 
 export type AnalysisStatus = "loading-engine" | "analyzing" | "done" | "error";
@@ -12,6 +13,8 @@ export interface GameAnalysis {
   status: AnalysisStatus;
   analyzedCount: number;
   error: string | null;
+  /** CPU threads the engine uses (1 until the engine starts). */
+  threads: number;
 }
 
 const MULTI_PV = 3;
@@ -26,16 +29,18 @@ export function useGameAnalysis(game: ParsedGame, depth: number, preloaded?: Pos
   const [results, setResults] = useState<(PositionAnalysis | null)[]>(() => preloaded ?? game.fens.map(() => null));
   const [status, setStatus] = useState<AnalysisStatus>(preloaded ? "done" : "loading-engine");
   const [error, setError] = useState<string | null>(null);
+  const [threads, setThreads] = useState(1);
 
   useEffect(() => {
     if (preloaded) return;
     let cancelled = false;
-    const engine = new StockfishEngine();
+    const { engine, threads: engineThreads } = createEngine("game");
 
     (async () => {
       try {
         await engine.newGame();
         if (cancelled) return;
+        setThreads(engineThreads);
         setStatus("analyzing");
 
         for (let i = 0; i < game.fens.length; i++) {
@@ -66,5 +71,6 @@ export function useGameAnalysis(game: ParsedGame, depth: number, preloaded?: Pos
     status,
     analyzedCount: results.filter(Boolean).length,
     error,
+    threads,
   };
 }

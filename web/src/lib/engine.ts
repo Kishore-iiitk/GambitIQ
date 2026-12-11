@@ -3,6 +3,8 @@ import type { PositionAnalysis } from "./types";
 
 /** Copied from node_modules/stockfish into public/engine by scripts/copy-engine.mjs. */
 export const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
+/** Same engine, multi-threaded; only works on a cross-origin isolated page. */
+export const ENGINE_URL_THREADED = "/engine/stockfish-19-lite.js";
 /** Stored with saved reviews so analyses from different engines can be told apart. */
 export const ENGINE_NAME = "stockfish-19-lite";
 
@@ -57,9 +59,12 @@ export class StockfishEngine {
   private currentMultiPv = 1;
   private terminated = false;
   private searching = false;
+  private threads: number;
 
-  constructor(transport: EngineTransport = workerTransport()) {
+  /** `threads` > 1 needs the multi-threaded build (ENGINE_URL_THREADED). */
+  constructor(transport: EngineTransport = workerTransport(), { threads = 1 }: { threads?: number } = {}) {
     this.transport = transport;
+    this.threads = threads;
     transport.listen(
       (text) => {
         for (const line of text.split("\n")) {
@@ -77,6 +82,7 @@ export class StockfishEngine {
       const ok = this.waitFor((line) => line === "uciok");
       this.send("uci");
       await ok;
+      if (this.threads > 1) this.send(`setoption name Threads value ${this.threads}`);
       await this.isReady();
     })();
     return this.initPromise;
