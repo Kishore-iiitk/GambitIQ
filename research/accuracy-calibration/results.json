@@ -1,0 +1,88 @@
+{
+  "games": 41,
+  "sides": 82,
+  "current (Lichess method)": {
+    "mae": 6.97,
+    "rmse": 10.96,
+    "bias": 1.62,
+    "r": 0.689,
+    "within_5": 0.561
+  },
+  "linear rescale of current": {
+    "mae": 6.69,
+    "rmse": 9.43,
+    "bias": -0.21,
+    "r": 0.652,
+    "within_5": 0.512
+  },
+  "power mean": {
+    "mae": 4.51,
+    "rmse": 6.15,
+    "bias": 0.05,
+    "r": 0.871,
+    "within_5": 0.659
+  },
+  "power mean + rating": {
+    "mae": 4.49,
+    "rmse": 6.14,
+    "bias": -0.5,
+    "r": 0.874,
+    "within_5": 0.622
+  },
+  "chosen": {
+    "model": "power mean",
+    "slope": 0.0018680354516178237,
+    "decay": 0.12000761835192618,
+    "q": 0.16366973164860338
+  },
+  "power mean + rating (full fit)": {
+    "slope": 0.0035901420000595836,
+    "decay": 0.07320183927263954,
+    "q": 0.00018825449846665912,
+    "rating_decay": 0.00023068159370936693
+  },
+  "by rating": {
+    "0-700": {
+      "n": 15,
+      "current": 8.76,
+      "chosen": 6.18
+    },
+    "700-1100": {
+      "n": 12,
+      "current": 9.4,
+      "chosen": 5.59
+    },
+    "1100-1500": {
+      "n": 19,
+      "current": 8.02,
+      "chosen": 5.3
+    },
+    "1500-1900": {
+      "n": 12,
+      "current": 5.74,
+      "chosen": 4.11
+    },
+    "1900-2300": {
+      "n": 12,
+      "current": 6.06,
+      "chosen": 3.52
+    },
+    "2300-4000": {
+      "n": 12,
+      "current": 2.81,
+      "chosen": 1.5
+    }
+  },
+  "by time control": {
+    "blitz": {
+      "n": 52,
+      "current": 6.89,
+      "chosen": 4.3
+    },
+    "rapid": {
+      "n": 30,
+      "current": 7.11,
+      "chosen": 4.88
+    }
+  }
+}

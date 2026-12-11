@@ -27,3 +27,6 @@ pipeline/data/
 .env
 .env.*
 !.env.example
+
+# Research datasets (regenerate with the scripts in research/)
+research/**/data/

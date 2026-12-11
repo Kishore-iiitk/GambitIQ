@@ -1,28 +1,14 @@
 // Runs real Stockfish (Node build of the same WASM engine) over a known game.
 // Slow, so it only runs with `npm run test:engine`.
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { StockfishEngine, type EngineTransport } from "./engine";
+import { StockfishEngine } from "./engine";
+import { nodeTransport } from "./nodeEngine";
 import type { OpeningBook } from "./openings";
 import { parsePgn } from "./pgn";
 import { reviewGame } from "./review";
 import { SAMPLE_PGN } from "./sampleGames";
 import type { PositionAnalysis } from "./types";
-
-const require = createRequire(import.meta.url);
-
-function nodeTransport(): EngineTransport {
-  let onOutput: (text: string) => void = () => {};
-  const engine = require("stockfish")("lite-single", (line: string) => onOutput(line));
-  return {
-    send: (command) => engine.processCommand(command),
-    listen: (out) => {
-      onOutput = out;
-    },
-    terminate: () => engine.terminate?.(),
-  };
-}
 
 const book: OpeningBook = JSON.parse(
   readFileSync(new URL("../../public/data/openings.json", import.meta.url), "utf8"),
