@@ -36,7 +36,7 @@ export default function ShareBar({ game, results, review, depth, origin, initial
     try {
       const { slug: saved } = await saveReview(buildReviewPayload(game, results, review, depth, origin));
       setSlug(saved);
-      window.history.replaceState(null, "", `/r/${saved}`);
+      window.history.replaceState(window.history.state, "", `/r/${saved}`); // keep the entry's Back/Forward marker
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't save this review.");
     } finally {

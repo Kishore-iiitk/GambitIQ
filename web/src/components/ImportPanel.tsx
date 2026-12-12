@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { ApiError, importGames, SLOW_REQUEST_MS, type ImportedGame, type Platform } from "@/lib/api";
 
 interface Props {
@@ -21,9 +21,33 @@ function player(name: string, elo: number | null): string {
   return elo ? `${name} (${elo})` : name;
 }
 
+/** The last search is remembered on this device, so the form is filled in on the next visit. */
+const LAST_SEARCH_KEY = "gambitiq.import";
+
+function rememberedSearch(): { platform: Platform; username: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_SEARCH_KEY) ?? "null");
+    if (saved && (saved.platform === "lichess" || saved.platform === "chesscom") && typeof saved.username === "string") {
+      return saved;
+    }
+  } catch {
+    // storage unavailable or corrupt: start empty
+  }
+  return null;
+}
+
+const noSubscription = () => () => {};
+
 export default function ImportPanel({ onPick }: Props) {
-  const [platform, setPlatform] = useState<Platform>("lichess");
-  const [username, setUsername] = useState("");
+  // The page is prerendered without this device's storage. On the client the panel starts again
+  // (new key) with the remembered search filled in; useSyncExternalStore keeps hydration consistent.
+  const onClient = useSyncExternalStore(noSubscription, () => true, () => false);
+  return <Panel key={onClient ? "client" : "server"} onPick={onPick} initial={onClient ? rememberedSearch() : null} />;
+}
+
+function Panel({ onPick, initial }: Props & { initial: { platform: Platform; username: string } | null }) {
+  const [platform, setPlatform] = useState<Platform>(initial?.platform ?? "lichess");
+  const [username, setUsername] = useState(initial?.username ?? "");
   const [games, setGames] = useState<ImportedGame[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -40,6 +64,11 @@ export default function ImportPanel({ onPick }: Props) {
     const slowTimer = setTimeout(() => setSlow(true), SLOW_REQUEST_MS);
     try {
       setGames(await importGames(platform, name));
+      try {
+        localStorage.setItem(LAST_SEARCH_KEY, JSON.stringify({ platform, username: name }));
+      } catch {
+        // not remembering is fine
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong while importing.");
     } finally {

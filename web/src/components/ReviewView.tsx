@@ -36,9 +36,11 @@ interface Props {
   origin: GameOrigin;
   /** A saved review: engine results to show instead of running Stockfish, and its share slug. */
   saved?: { results: PositionAnalysis[]; slug: string };
+  /** False while the review is hidden behind the input screen: keyboard shortcuts are then ignored. */
+  active?: boolean;
 }
 
-export default function ReviewView({ game, depth, origin, saved }: Props) {
+export default function ReviewView({ game, depth, origin, saved, active = true }: Props) {
   const { results, status, analyzedCount, error } = useGameAnalysis(game, depth, saved?.results);
   const review = useGameReview(game, results);
   const live = useLiveAnalysis(depth);
@@ -54,6 +56,7 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
   const flip = () => setOrientation((o) => (o === "white" ? "black" : "white"));
 
   useEffect(() => {
+    if (!active) return;
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
@@ -73,7 +76,7 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lastPly]);
+  }, [lastPly, active]);
 
   // Once the analysis is done, prepare every move's engine lines and coach notes in idle time,
   // so stepping through the game never has to work them out on the spot.
