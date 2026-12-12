@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: "GambitIQ: Chess Game Review",
   description:
     "Paste a chess game in PGN and review every move with Stockfish: best lines, evaluation graph and more.",
+  icons: { icon: { url: "/logo.svg", type: "image/svg+xml" } },
 };
 
 // Runs before the first paint so the page never flashes the wrong theme:

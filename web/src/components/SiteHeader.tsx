@@ -7,7 +7,9 @@ import { apiEnabled } from "@/lib/api";
 export default function SiteHeader({ children }: { children?: ReactNode }) {
   return (
     <header className="glass sticky top-3 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 py-2.5">
-      <Link href="/" className="group flex items-baseline gap-3">
+      <Link href="/" className="group flex items-center gap-2.5">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG needs no image optimisation */}
+        <img src="/logo.svg" alt="" width={28} height={36} className="h-9 w-auto shrink-0 drop-shadow-sm dark:drop-shadow-[0_0_5px_rgba(186,214,255,0.45)]" />
         <span className="text-xl font-bold tracking-tight text-fg">
           Gambit<span className="text-accent">IQ</span>
         </span>
