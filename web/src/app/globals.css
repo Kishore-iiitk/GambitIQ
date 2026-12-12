@@ -109,3 +109,12 @@ body {
     background-color 0.2s ease,
     color 0.2s ease;
 }
+
+/* Chart chrome follows the theme: recessive axis text and grid lines. */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--subtle);
+  font-size: 12px;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--line-strong);
+}

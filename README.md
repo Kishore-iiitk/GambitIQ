@@ -6,7 +6,7 @@ Chess game review in the browser. Paste a game in PGN (or import one from Liches
 
 A personal coach, a data pipeline and ML models are next. See the [roadmap](ROADMAP.md).
 
-## Features (v0.4)
+## Features (v0.5)
 
 - Paste a PGN or upload a `.pgn` file (Lichess and Chess.com exports work, including clocks, comments and variations)
 - Import your recent games by Lichess or Chess.com username
@@ -18,6 +18,8 @@ A personal coach, a data pipeline and ML models are next. See the [roadmap](ROAD
 - Explore your own ideas: move pieces (drag or click) or click an engine line, and Stockfish analyses and labels every move of the side line
 - Evaluation bar and clickable evaluation graph with markers for key moments
 - Save a review and share it with a link; the shared page opens instantly, with no re-analysis
+- Player statistics dashboard: accuracy over time, move-quality mix, errors by game phase, results by opening; analyse your last 5–20 games in one go to fill it
+- Day and night themes with a glass look; the move buttons stay in one place under the board
 - Private by default: the engine runs in your browser, and a game is only sent to the server when you choose to share it
 
 ## How moves are labelled
@@ -43,6 +45,7 @@ Browser (Vercel)                                              API (Render)      
 │ PGN ──► chess.js ──► positions (FEN)                      │ │ FastAPI           │ │ games        │
 │                         │                                 │ │  POST /reviews ───┼─► moves        │
 │                         ▼                                 │ │  GET  /reviews/id │ └──────────────┘
+│                         │                                 │ │  GET  /stats/name │  (SQL aggregates)
 │              Stockfish 19 (WebAssembly, Web Worker)       │ │  GET  /import/... ┼─► Lichess and
 │                         │  UCI: top 3 lines per position  │ └─────────▲─────────┘   Chess.com APIs
 │                         ▼                                 │           │
@@ -50,10 +53,11 @@ Browser (Vercel)                                              API (Render)      
 │                         │                                 │
 │                         ▼                                 │
 │   board · eval bar · engine lines · eval graph · summary  │
+│   stats dashboard (recharts) ◄── GET /stats ──────────────┼
 └───────────────────────────────────────────────────────────┘
 ```
 
-The engine runs client-side so analysis costs nothing to host and scales with the number of users. The API only stores finished reviews (one row per game, one row per move, ready for SQL analysis) and fetches games from Lichess and Chess.com. Engine scores are converted to White's winning chance with the logistic model published by Lichess:
+The engine runs client-side so analysis costs nothing to host and scales with the number of users. The API only stores finished reviews (one row per game, one row per move, ready for SQL analysis), fetches games from Lichess and Chess.com, and computes each player's statistics with SQL aggregates over those rows. Engine scores are converted to White's winning chance with the logistic model published by Lichess:
 
 ```text
 Win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · centipawns)) − 1)

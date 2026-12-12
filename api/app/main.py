@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from . import models  # noqa: F401  (registers tables on Base.metadata)
 from .config import Settings
 from .db import Base, make_engine
-from .routers import imports, reviews
+from .routers import imports, reviews, stats
 
 
 def create_app(settings: Settings | None = None, http_client: httpx.Client | None = None) -> FastAPI:
@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None, http_client: httpx.Client | Non
         client.close()
         engine.dispose()
 
-    app = FastAPI(title="GambitIQ API", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="GambitIQ API", version="0.5.0", lifespan=lifespan)
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
     app.state.http = client
 
@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None, http_client: httpx.Client | Non
     )
     app.include_router(reviews.router)
     app.include_router(imports.router)
+    app.include_router(stats.router)
 
     @app.get("/health", tags=["meta"])
     def health() -> dict[str, str]:

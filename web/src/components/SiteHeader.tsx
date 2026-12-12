@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ThemeToggle from "./ThemeToggle";
+import { apiEnabled } from "@/lib/api";
 
 /** Floating glass bar that stays at the top while the page scrolls. */
 export default function SiteHeader({ children }: { children?: ReactNode }) {
@@ -12,10 +13,18 @@ export default function SiteHeader({ children }: { children?: ReactNode }) {
         </span>
         <span className="hidden text-sm text-subtle group-hover:text-muted sm:inline">Chess game review powered by Stockfish</span>
       </Link>
-      <div className="flex items-center gap-2">
+      <nav className="flex items-center gap-2">
+        {apiEnabled && (
+          <Link
+            href="/stats"
+            className="rounded-full px-3 py-1.5 text-sm text-soft transition-colors hover:bg-hover hover:text-fg"
+          >
+            Stats
+          </Link>
+        )}
         {children}
         <ThemeToggle />
-      </div>
+      </nav>
     </header>
   );
 }

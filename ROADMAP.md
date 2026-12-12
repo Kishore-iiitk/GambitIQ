@@ -87,7 +87,7 @@ Labels are checked in this order; the first match wins:
 - [x] FastAPI service on Render; Postgres on Neon (Render's free Postgres expires after 30 days)
 - [x] Save reviews with shareable links
 - [x] Import games by Lichess / Chess.com username (public APIs)
-- [ ] Personal stats dashboard (SQL analytics: accuracy over time, blunders by opening and game phase)
+- [x] Personal stats dashboard (SQL analytics: accuracy over time, blunders by opening and game phase), with batch analysis of recent games
 
 ### Phase 4: Coach v1 (rule-based)
 - [ ] Tactic detectors: hanging pieces, forks, pins, skewers, discovered attacks, back-rank threats, missed mates, trapped pieces

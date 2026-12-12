@@ -8,9 +8,10 @@ Stockfish still runs in the browser. The API receives finished reviews and check
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/reviews` | Save a finished review; returns its share `slug` |
+| `POST` | `/reviews` | Save a finished review; returns its share `slug`. Saving the same online game again at the same depth returns the existing slug |
 | `GET` | `/reviews/{slug}` | Load a saved review |
 | `GET` | `/import/{lichess\|chesscom}/{username}?max=20` | A player's recent standard games, newest first |
+| `GET` | `/stats/{player}` | A player's statistics: record, accuracy by colour and over time, move labels, errors by phase, openings, games list |
 | `GET` | `/health` | Health check |
 
 Interactive docs are served at `/docs`.
@@ -29,7 +30,12 @@ accuracy (W/B)
 analysis (JSON: engine lines per position)
 ```
 
-`moves` has one row per move so later phases can answer questions in plain SQL, such as blunder rate by opening or by game phase.
+`moves` has one row per move, so statistics are plain SQL aggregates:
+
+- A player is matched by name, case-insensitively, as White or Black (a `UNION ALL` of both sides gives one row per game from the player's point of view).
+- When the same online game was saved more than once, only the latest copy counts.
+- Game phase is by ply: opening up to move 10, middlegame moves 11–30, endgame after that.
+- Grouping is done on subquery columns, because Postgres does not match `GROUP BY` expressions that carry bound parameters.
 
 ## Run locally
 
@@ -42,6 +48,14 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 uvicorn app.main:create_app --factory --reload   # http://127.0.0.1:8000/docs
 pytest
+```
+
+The tests use in-memory SQLite. To run them against Postgres as in production:
+
+```bash
+docker run -d --rm --name gambitiq-pgtest -e POSTGRES_PASSWORD=test -e POSTGRES_DB=gambitiq -p 55432:5432 postgres:17-alpine
+TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/gambitiq pytest
+docker stop gambitiq-pgtest
 ```
 
 Without `DATABASE_URL` the API uses a local SQLite file (`gambitiq.db`). To use it from the web app, start the web app with `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.

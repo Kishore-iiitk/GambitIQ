@@ -1,5 +1,5 @@
 import type { GameAccuracy } from "./accuracy";
-import type { MoveReview } from "./classify";
+import type { MoveLabel, MoveReview } from "./classify";
 import { ENGINE_NAME } from "./engine";
 import type { Opening } from "./openings";
 import type { GameReview } from "./review";
@@ -124,4 +124,73 @@ export function fetchReview(slug: string): Promise<StoredReview> {
 
 export function importGames(platform: Platform, username: string, max = 20): Promise<ImportedGame[]> {
   return request(`/import/${platform}/${encodeURIComponent(username)}?max=${max}`);
+}
+
+// --- Player statistics (GET /stats/{player}) ---------------------------------------------------
+
+export type Outcome = "win" | "draw" | "loss";
+export type Phase = "opening" | "middlegame" | "endgame";
+
+export interface PlayerRecord {
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  averageAccuracy: number | null;
+}
+
+export interface GamePoint {
+  slug: string;
+  /** YYYY-MM-DD */
+  date: string;
+  color: "w" | "b";
+  accuracy: number | null;
+  outcome: Outcome | null;
+  opponent: string | null;
+  elo: number | null;
+  opponentElo: number | null;
+  opening: string | null;
+  plies: number;
+  sourceUrl: string | null;
+}
+
+export interface PhaseStats {
+  phase: Phase;
+  moves: number;
+  averageAccuracy: number | null;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+}
+
+export interface OpeningStats {
+  eco: string | null;
+  name: string;
+  games: number;
+  /** Points per game for the player: win 1, draw 0.5. */
+  score: number;
+  averageAccuracy: number | null;
+  mistakes: number;
+  blunders: number;
+}
+
+export interface PlayerStats {
+  player: string;
+  record: PlayerRecord;
+  byColor: (PlayerRecord & { color: "w" | "b" })[];
+  labels: Partial<Record<MoveLabel, number>>;
+  phases: PhaseStats[];
+  openings: OpeningStats[];
+  /** Oldest first. */
+  games: GamePoint[];
+}
+
+/** The player's statistics, or null when no saved game has their name yet. */
+export async function fetchStats(player: string): Promise<PlayerStats | null> {
+  try {
+    return await request<PlayerStats>(`/stats/${encodeURIComponent(player)}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }

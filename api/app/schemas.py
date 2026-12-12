@@ -120,3 +120,66 @@ class ImportedGame(CamelModel):
     played_at: datetime | None
     opening: str | None
     pgn: str
+
+
+# --- Player statistics -------------------------------------------------------------------------
+
+Outcome = Literal["win", "draw", "loss"]
+Phase = Literal["opening", "middlegame", "endgame"]
+
+
+class Record(CamelModel):
+    games: int
+    wins: int
+    draws: int
+    losses: int
+    average_accuracy: float | None
+
+
+class ColorRecord(Record):
+    color: Literal["w", "b"]
+
+
+class GamePoint(CamelModel):
+    """One of the player's games, oldest first: the accuracy-over-time series and the games list."""
+
+    slug: str
+    date: str  # YYYY-MM-DD: the date played, or the date saved when the PGN has none
+    color: Literal["w", "b"]
+    accuracy: float | None
+    outcome: Outcome | None
+    opponent: str | None
+    elo: int | None
+    opponent_elo: int | None
+    opening: str | None
+    plies: int
+    source_url: str | None
+
+
+class PhaseStats(CamelModel):
+    phase: Phase
+    moves: int
+    average_accuracy: float | None
+    inaccuracies: int
+    mistakes: int
+    blunders: int
+
+
+class OpeningStats(CamelModel):
+    eco: str | None
+    name: str
+    games: int
+    score: float  # points per game for the player: win 1, draw 0.5
+    average_accuracy: float | None
+    mistakes: int
+    blunders: int
+
+
+class PlayerStats(CamelModel):
+    player: str
+    record: Record
+    by_color: list[ColorRecord]
+    labels: dict[str, int]
+    phases: list[PhaseStats]
+    openings: list[OpeningStats]
+    games: list[GamePoint]

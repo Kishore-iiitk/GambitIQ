@@ -1,4 +1,5 @@
 import io
+import os
 from collections.abc import Callable
 
 import chess.pgn
@@ -6,7 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import Settings
+from app.config import Settings, normalize_database_url
+from app.db import Base
 from app.main import create_app
 
 SCHOLARS_MATE = """[Event "Casual game"]
@@ -72,7 +74,13 @@ def client(upstream: dict[str, Handler]) -> TestClient:
             raise AssertionError(f"Unexpected outgoing request: {request.url}")
         return handler(request)
 
-    settings = Settings(database_url="sqlite:///:memory:", allowed_origins=["https://gambitiq.vercel.app"])
+    # TEST_DATABASE_URL runs the suite against a real Postgres (see README); its tables are dropped after each test.
+    url = normalize_database_url(os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:"))
+    settings = Settings(database_url=url, allowed_origins=["https://gambitiq.vercel.app"])
     app = create_app(settings, http_client=httpx.Client(transport=httpx.MockTransport(route)))
-    with TestClient(app) as test_client:
-        yield test_client
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        if not url.startswith("sqlite"):
+            Base.metadata.drop_all(app.state.sessionmaker.kw["bind"])

@@ -3,7 +3,7 @@ import logging
 import secrets
 
 import chess.pgn
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -41,7 +41,19 @@ def _parse_pgn(pgn: str) -> tuple[chess.pgn.Game, list[chess.Move]]:
 
 
 @router.post("", response_model=ReviewCreated, status_code=status.HTTP_201_CREATED)
-def create_review(body: ReviewCreate, session: Session = Depends(get_session)) -> ReviewCreated:
+def create_review(body: ReviewCreate, response: Response, session: Session = Depends(get_session)) -> ReviewCreated:
+    # Saving the same online game again at the same depth returns the existing link instead of a copy.
+    if body.source_url:
+        existing = session.scalar(
+            select(Game.slug)
+            .where(Game.source_url == body.source_url, Game.depth == body.depth)
+            .order_by(Game.id.desc())
+            .limit(1)
+        )
+        if existing:
+            response.status_code = status.HTTP_200_OK
+            return ReviewCreated(slug=existing)
+
     pgn_game, pgn_moves = _parse_pgn(body.pgn)
     n = len(pgn_moves)
     if len(body.analysis) != n + 1 or len(body.moves) != n:
