@@ -33,3 +33,22 @@ export function formatSanLine(moves: SanMove[]): string {
     })
     .join(" ");
 }
+
+const SAN_CACHE = new Map<string, SanMove[]>();
+const SAN_CACHE_SIZE = 2000;
+
+/**
+ * pvToSan with a cache. Converting to SAN makes chess.js generate every legal move at each step,
+ * which is slow enough to make stepping through a game stutter; engine lines repeat as you go back
+ * and forth, so each one is converted once.
+ */
+export function cachedPvToSan(fen: string, pv: string[], maxMoves = 12): SanMove[] {
+  const key = `${fen}|${maxMoves}|${pv.join(" ")}`;
+  let hit = SAN_CACHE.get(key);
+  if (!hit) {
+    hit = pvToSan(fen, pv, maxMoves);
+    if (SAN_CACHE.size >= SAN_CACHE_SIZE) SAN_CACHE.delete(SAN_CACHE.keys().next().value!);
+    SAN_CACHE.set(key, hit);
+  }
+  return hit;
+}

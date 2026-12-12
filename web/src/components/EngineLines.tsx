@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Chess } from "chess.js";
 import { formatScore } from "@/lib/score";
-import { formatSanLine, pvToSan } from "@/lib/san";
+import { cachedPvToSan, formatSanLine } from "@/lib/san";
 import type { PositionAnalysis } from "@/lib/types";
 import type { AnalysisStatus } from "@/hooks/useGameAnalysis";
 
@@ -12,6 +12,9 @@ interface Props {
   /** Play the first move of a line on the board. */
   onPlayMove?: (uci: string) => void;
 }
+
+/** Moves of each line shown in the panel. */
+export const SHOWN_MOVES = 10;
 
 function gameOverText(fen: string): string | null {
   const chess = new Chess(fen);
@@ -35,22 +38,28 @@ export default function EngineLines({ fen, analysis, status, onPlayMove }: Props
   } else {
     body = (
       <ol className="flex flex-col gap-1">
-        {analysis.lines.map((line) => (
+        {analysis.lines.map((line) => {
+          const shown = cachedPvToSan(fen, line.pv, SHOWN_MOVES);
+          return (
           <li key={line.multipv}>
             <button
               type="button"
               disabled={!onPlayMove || line.pv.length === 0}
               onClick={() => onPlayMove?.(line.pv[0])}
-              title={`Play this line: ${formatSanLine(pvToSan(fen, line.pv, 30))}`}
+              // The longer line for the tooltip is only worked out when the pointer arrives.
+              onMouseEnter={(e) => {
+                e.currentTarget.title = `Play this line: ${formatSanLine(cachedPvToSan(fen, line.pv, 30))}`;
+              }}
               className="flex w-full items-start gap-2 rounded px-2 py-1 text-left enabled:hover:bg-hover"
             >
               <span className="w-14 shrink-0 rounded bg-chip px-1.5 py-0.5 text-center font-mono text-xs font-semibold text-fg">
                 {formatScore(line.score)}
               </span>
-              <span className="truncate font-mono text-xs leading-5 text-soft">{formatSanLine(pvToSan(fen, line.pv, 10))}</span>
+              <span className="truncate font-mono text-xs leading-5 text-soft">{formatSanLine(shown)}</span>
             </button>
           </li>
-        ))}
+          );
+        })}
       </ol>
     );
   }

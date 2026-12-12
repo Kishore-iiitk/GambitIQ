@@ -35,9 +35,18 @@ function toRows(moves: GameMove[]): Row[] {
 
 export default function MoveList({ moves, reviews, ply, onSelectPly }: Props) {
   const activeRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
+  // Scroll only the list, and only when the current move is out of view. (scrollIntoView also
+  // scrolls the page and forces a full layout on every step, which made stepping stutter.)
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: "nearest" });
+    const list = listRef.current;
+    const active = activeRef.current;
+    if (!list || !active) return;
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top - 4;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 4;
   }, [ply]);
 
   const cell = (move: GameMove | null) => {
@@ -60,7 +69,7 @@ export default function MoveList({ moves, reviews, ply, onSelectPly }: Props) {
   };
 
   return (
-    <div className="glass max-h-72 min-h-32 overflow-y-auto rounded-2xl p-1 text-sm lg:max-h-none lg:flex-1">
+    <div ref={listRef} className="glass relative max-h-72 min-h-32 overflow-y-auto rounded-2xl p-1 text-sm lg:max-h-none lg:flex-1">
       <div className="grid grid-cols-[2.5rem_1fr_1fr] gap-x-1">
         {toRows(moves).map((row) => (
           <div key={row.moveNumber} className="contents">

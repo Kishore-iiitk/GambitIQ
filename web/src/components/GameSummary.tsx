@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { LABELS, type GameReview } from "@/lib/review";
 import { LABEL_META, LabelBadge } from "./labels";
 
@@ -7,9 +8,15 @@ interface Props {
   blackName: string;
 }
 
-const formatAccuracy = (value: number | null | undefined) => (value == null ? "…" : value.toFixed(1));
+const formatAccuracy = (value: number | null | undefined) =>
+  value == null ? "…" : value.toFixed(1);
 
-export default function GameSummary({ review, whiteName, blackName }: Props) {
+/** Memoised: it only changes when the review does, not on every step through the game. */
+export default memo(function GameSummary({
+  review,
+  whiteName,
+  blackName,
+}: Props) {
   return (
     <section aria-label="Game summary" className="glass rounded-2xl p-4">
       <h3 className="mb-3 text-sm font-semibold text-soft">Game summary</h3>
@@ -26,19 +33,25 @@ export default function GameSummary({ review, whiteName, blackName }: Props) {
         <span className="text-center font-mono text-2xl font-bold text-fg">
           {formatAccuracy(review?.accuracy?.white)}
         </span>
-        <span className="text-center text-xs uppercase tracking-wide text-subtle">Accuracy</span>
+        <span className="text-center text-xs uppercase tracking-wide text-subtle">
+          Accuracy
+        </span>
         <span className="text-center font-mono text-2xl font-bold text-fg">
           {formatAccuracy(review?.accuracy?.black)}
         </span>
 
         {LABELS.map((label) => (
           <div key={label} className="contents">
-            <span className="text-center font-mono text-soft">{review ? review.counts.w[label] : "–"}</span>
+            <span className="text-center font-mono text-soft">
+              {review ? review.counts.w[label] : "–"}
+            </span>
             <span className="flex items-center gap-2 text-soft">
               <LabelBadge label={label} />
               {LABEL_META[label].name}
             </span>
-            <span className="text-center font-mono text-soft">{review ? review.counts.b[label] : "–"}</span>
+            <span className="text-center font-mono text-soft">
+              {review ? review.counts.b[label] : "–"}
+            </span>
           </div>
         ))}
       </div>
@@ -50,4 +63,4 @@ export default function GameSummary({ review, whiteName, blackName }: Props) {
       )}
     </section>
   );
-}
+});
