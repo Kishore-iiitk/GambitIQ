@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { MoveReview } from "@/lib/classify";
-import { cachedCoachNotes } from "@/lib/coach";
+import { cachedCoachReport } from "@/lib/coach";
+import { themeName } from "@/lib/puzzleThemes";
 import type { Opening } from "@/lib/openings";
 import { formatSanLine, pvToSan } from "@/lib/san";
 import type { GameMove, PositionAnalysis } from "@/lib/types";
@@ -65,16 +66,18 @@ export default function MoveInsight({
     const meta = LABEL_META[review.label];
     accent = meta.background;
     const moveText = `${move.moveNumber}${move.color === "w" ? "." : "..."} ${move.san}`;
-    const coached =
+    const report =
       before && after
-        ? cachedCoachNotes({
+        ? cachedCoachReport({
             move,
             previousMove: previous,
             label: review.label,
             before,
             after,
           })
-        : [];
+        : null;
+    const coached = report?.notes ?? [];
+    const practise = report?.themes.slice(0, 2) ?? [];
     const fallback = explanation(review, move);
     const notes = coached.length ? coached : fallback ? [fallback] : [];
     content = (
@@ -98,6 +101,24 @@ export default function MoveInsight({
                   />
                   <span>{emphasiseMoves(note)}</span>
                 </p>
+              ))}
+            </div>
+          )}
+          {practise.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted">Practise:</span>
+              {practise.map((theme) => (
+                // A new tab, so the review stays open here.
+                <a
+                  key={theme}
+                  href={`/puzzles?theme=${theme}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full border px-2.5 py-0.5 font-medium text-fg transition-colors hover:bg-hover"
+                  style={{ borderColor: `color-mix(in srgb, ${meta.background} 55%, transparent)` }}
+                >
+                  {themeName(theme)} puzzles ↗
+                </a>
               ))}
             </div>
           )}

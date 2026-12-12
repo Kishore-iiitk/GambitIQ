@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
 import type { MoveLabel } from "./classify";
-import { coachNotes } from "./coach";
+import { coachNotes, coachReport } from "./coach";
 import { toGameMove } from "./pgn";
 import type { GameMove, PositionAnalysis, Score } from "./types";
 
@@ -101,5 +101,33 @@ describe("coachNotes", () => {
   it("says nothing about a quiet book move", () => {
     const m = move("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4");
     expect(notes(m, "book", ["e2e4"], ["e7e5"])).toEqual([]);
+  });
+});
+
+describe("coachReport themes", () => {
+  function report(m: GameMove, label: MoveLabel, best: string[], reply: string[], scores: [Score, Score] = [cp(0), cp(0)]) {
+    return coachReport({ move: m, previousMove: null, label, before: analysis(m.fenBefore, best, scores[0]), after: analysis(m.fenAfter, reply, scores[1]) });
+  }
+
+  it("offers fork puzzles after walking into a fork", () => {
+    const m = move("r3k3/7p/8/3N4/8/8/8/4K3 b - - 0 1", "h7h6");
+    expect(report(m, "blunder", ["a8c8"], ["d5c7", "e8d7", "c7a8"]).themes).toEqual(["fork"]);
+  });
+
+  it("offers hanging-piece puzzles after leaving a piece undefended", () => {
+    const m = move("4k3/8/8/4n3/8/8/8/4K1R1 b - - 0 1", "e5g4");
+    expect(report(m, "blunder", ["e8d7"], ["g1g4"]).themes).toEqual(["hangingPiece"]);
+  });
+
+  it("offers mate puzzles for a missed or allowed mate", () => {
+    const missed = move("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "g1f2");
+    expect(report(missed, "mistake", ["a1a8"], ["g8f8"], [mate(1, "white"), cp(500)]).themes).toEqual(["mateIn1"]);
+    const allowed = move("6k1/1p3ppp/2P5/8/8/8/8/1R4K1 b - - 0 1", "b7c6");
+    expect(report(allowed, "blunder", ["h7h6"], ["b1b8"], [cp(100), mate(1, "white")]).themes).toEqual(["mateIn1"]);
+  });
+
+  it("offers nothing for a good move", () => {
+    const m = move("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", "d5c7");
+    expect(report(m, "best", ["d5c7"], ["e8d7", "c7a8"]).themes).toEqual([]);
   });
 });

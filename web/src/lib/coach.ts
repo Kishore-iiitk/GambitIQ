@@ -79,6 +79,31 @@ export function motifPhrase(m: Motif): string {
   }
 }
 
+/**
+ * The Lichess puzzle theme that trains a motif, so a review can offer matching puzzles.
+ * Attacking a pinned piece is practised with pin puzzles.
+ */
+export function motifTheme(m: Motif): string {
+  switch (m.kind) {
+    case "fork":
+      return "fork";
+    case "pin":
+    case "pressure":
+      return "pin";
+    case "skewer":
+      return "skewer";
+    case "discovered":
+      return m.target.type === "k" ? "discoveredCheck" : "discoveredAttack";
+    case "trapped":
+      return "trappedPiece";
+    case "checkmate":
+      return m.backRank ? "backRankMate" : "mate";
+  }
+}
+
+/** Lichess groups every mate in five or more moves as mateIn5. */
+const mateTheme = (moves: number) => `mateIn${Math.min(Math.max(moves, 1), 5)}`;
+
 const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /**
@@ -151,7 +176,7 @@ function confirmedMotif(fen: string, pv: string[]): Motif | null {
 }
 
 /** Why the opponent's reply hurts: a named tactic, a piece left undefended, or just the material. */
-function refutation(move: GameMove, reply: string[], previous: GameMove | null): string | null {
+function refutation(move: GameMove, reply: string[], previous: GameMove | null, themes: string[]): string | null {
   if (!reply.length) return null;
   const loss = stableSwing(move.fenBefore, [move.uci, ...reply], previous, REFUTATION_HORIZON);
   if (loss.gain > -1) return null;
@@ -161,33 +186,60 @@ function refutation(move: GameMove, reply: string[], previous: GameMove | null):
 
   if (reply[0].length === 5) return `${them} answers ${replySan}, promoting, and wins ${materialWords(lost)}.`;
   const motif = confirmedMotif(move.fenAfter, reply);
-  if (motif) return `${them} answers ${replySan}, ${motifPhrase(motif)}, and wins ${materialWords(lost)}.`;
+  if (motif) {
+    themes.push(motifTheme(motif));
+    return `${them} answers ${replySan}, ${motifPhrase(motif)}, and wins ${materialWords(lost)}.`;
+  }
 
   // A capture of something that had no defender: say which piece was left hanging.
   const target = pieceOn(move.fenAfter, reply[0].slice(2, 4));
   if (target && target.color === move.color && !isDefended(move.fenAfter, target)) {
+    themes.push("hangingPiece");
     return `This leaves the ${describePiece(target)} undefended: ${them} takes it with ${replySan}.`;
   }
   return `${them} answers ${replySan} and wins ${materialWords(lost)}.`;
 }
 
 /** What the engine preferred, and what it would have won. */
-function bestInstead(move: GameMove, best: string[], played: Claim, previous: GameMove | null): string | null {
+function bestInstead(move: GameMove, best: string[], played: Claim, previous: GameMove | null, themes: string[] = []): string | null {
   if (!best.length || best[0] === move.uci) return null;
   const bestSan = san(move.fenBefore, best[0]);
   const swing = stableSwing(move.fenBefore, best, previous);
   const better = swing.gain >= 1 && swing.gain > played.gain;
   const motif = better ? confirmedMotif(move.fenBefore, best) : null;
-  if (motif) return `Best was ${bestSan}, ${motifPhrase(motif)} and winning ${materialWords(swing)}.`;
+  if (motif) {
+    themes.push(motifTheme(motif));
+    return `Best was ${bestSan}, ${motifPhrase(motif)} and winning ${materialWords(swing)}.`;
+  }
   if (better) return `Best was ${bestSan}, winning ${materialWords(swing)}.`;
   return `Best was ${bestSan}.`;
+}
+
+export interface CoachReport {
+  notes: string[];
+  /**
+   * Lichess puzzle themes for what went wrong: the tactic that punished the move, the one that was
+   * missed, or the mate that was allowed or missed. Empty for good moves.
+   */
+  themes: string[];
 }
 
 /**
  * Up to two sentences explaining the move. Empty for book moves, quiet best moves and great moves
  * that win nothing (the review's own wording covers those).
  */
-export function coachNotes({ move, previousMove, label, before, after }: CoachInput): string[] {
+export function coachNotes(input: CoachInput): string[] {
+  return coachReport(input).notes;
+}
+
+/** The coach's notes on a move, and the puzzle themes that would train what it shows. */
+export function coachReport(input: CoachInput): CoachReport {
+  const themes: string[] = [];
+  const notes = explain(input, themes);
+  return { notes, themes: [...new Set(themes)] };
+}
+
+function explain({ move, previousMove, label, before, after }: CoachInput, themes: string[]): string[] {
   if (label === "book") return [];
   const me = move.color;
   const them = other(me);
@@ -208,11 +260,13 @@ export function coachNotes({ move, previousMove, label, before, after }: CoachIn
   const allowsMate = mateFor(after.lines[0]?.score, them);
 
   if (allowsMate !== null && allowsMate > 0 && facedMate === null) {
+    themes.push(mateTheme(allowsMate));
     const notes = [`This allows mate in ${allowsMate}: ${line(move.fenAfter, reply, allowsMate * 2 - 1)}.`];
-    const best = bestInstead(move, bestPv, { gain: 0, won: [], lost: [], later: [], worst: 0, exact: true }, previousMove);
+    const best = bestInstead(move, bestPv, { gain: 0, won: [], lost: [], later: [], worst: 0, exact: true }, previousMove, themes);
     return best ? [...notes, best] : notes;
   }
   if (hadMate !== null && stillMate === null) {
+    themes.push(mateTheme(hadMate));
     return [`Missed mate in ${hadMate}: ${line(move.fenBefore, bestPv, hadMate * 2 - 1)}.`];
   }
   // Already being mated: material no longer matters, and the review's label says enough.
@@ -227,9 +281,9 @@ export function coachNotes({ move, previousMove, label, before, after }: CoachIn
   if (BAD.has(label)) {
     // When no material story can be told with certainty, still say what to look out for.
     const why =
-      refutation(move, reply, previousMove) ??
+      refutation(move, reply, previousMove, themes) ??
       (label !== "inaccuracy" && reply[0] ? `${SIDE[them]}'s strongest reply is ${san(move.fenAfter, reply[0])}.` : null);
-    return [why, bestInstead(move, bestPv, played, previousMove)].filter(
+    return [why, bestInstead(move, bestPv, played, previousMove, themes)].filter(
       (s): s is string => s !== null,
     );
   }
@@ -252,7 +306,7 @@ export function coachNotes({ move, previousMove, label, before, after }: CoachIn
   return notes.slice(0, 2);
 }
 
-const NOTES_CACHE = new Map<string, string[]>();
+const NOTES_CACHE = new Map<string, CoachReport>();
 const NOTES_CACHE_SIZE = 1000;
 
 function scoreKey(a: PositionAnalysis): string {
@@ -264,11 +318,16 @@ function scoreKey(a: PositionAnalysis): string {
 
 /** coachNotes, cached: the same move with the same engine view always gets the same notes. */
 export function cachedCoachNotes(input: CoachInput): string[] {
+  return cachedCoachReport(input).notes;
+}
+
+/** coachReport, cached. */
+export function cachedCoachReport(input: CoachInput): CoachReport {
   const { move, previousMove, label, before, after } = input;
   const key = [move.fenBefore, move.uci, label, previousMove?.uci ?? "", scoreKey(before), scoreKey(after)].join("|");
   let hit = NOTES_CACHE.get(key);
   if (!hit) {
-    hit = coachNotes(input);
+    hit = coachReport(input);
     if (NOTES_CACHE.size >= NOTES_CACHE_SIZE) NOTES_CACHE.delete(NOTES_CACHE.keys().next().value!);
     NOTES_CACHE.set(key, hit);
   }

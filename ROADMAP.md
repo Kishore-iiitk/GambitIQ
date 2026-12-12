@@ -94,14 +94,15 @@ Labels are checked in this order; the first match wins:
 - [x] Template explanations grounded in engine facts: a tactic is only named when the engine's line goes on to win one of its targets, and an amount of material only when it holds at two depths of the line
 
 ### Phase 5: Data pipeline
-- [ ] ETL: Lichess monthly dumps (games with `%eval` / `%clk`) and puzzle database → Parquet / Postgres
-- [ ] Scheduled runs with GitHub Actions
+- [x] Puzzle ETL: Lichess puzzle database (6.2M) → quality filter → theme-balanced 100k selection (1000–2000) → static JSON for the trainer + Parquet for analysis ([pipeline/puzzles](pipeline/puzzles/build_puzzles.py))
+- [x] Puzzle trainer: by theme, hints, solutions, Elo puzzle rating, weakest themes; reviews link to puzzles of the tactic the coach found
+- [ ] Games sample (one-off, only when the ML phase needs it): one Lichess month with `%eval` / `%clk` → Parquet. No monthly schedule: the analysis does not need fresh games
 - [ ] EDA notebooks; win-probability curve fitted per rating band vs the Lichess constant
 - [x] Accuracy calibrated against Chess.com: 299 rated games, 5-fold CV, error 7.0 → 3.6 points ([write-up](research/accuracy-calibration/README.md))
 
 ### Phase 6: Coach v2 & ML
 - [ ] Weakness profile per player (motif, phase, opening, time pressure)
-- [ ] Puzzle recommender targeting weak themes at the right difficulty
+- [ ] Puzzle recommender targeting weak themes at the right difficulty (the trainer already serves puzzles by theme near the player's rating; next: choose the theme from review history)
 - [ ] Rating estimator from a single game (LightGBM), with a model card
 
 ### Phase 7: Deep learning

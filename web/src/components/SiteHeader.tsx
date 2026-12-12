@@ -16,6 +16,12 @@ export default function SiteHeader({ children }: { children?: ReactNode }) {
         <span className="hidden text-sm text-subtle group-hover:text-muted sm:inline">Chess game review powered by Stockfish</span>
       </Link>
       <nav className="flex items-center gap-2">
+        <Link
+          href="/puzzles"
+          className="rounded-full px-3 py-1.5 text-sm text-soft transition-colors hover:bg-hover hover:text-fg"
+        >
+          Puzzles
+        </Link>
         {apiEnabled && (
           <Link
             href="/stats"

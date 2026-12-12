@@ -17,14 +17,17 @@ interface Props {
   bestMove: string | null;
   /** Called when the user moves a piece (drag or click-click). Return false if the move was refused. */
   onMove?: (move: MoveInput) => boolean;
+  /** A square to draw attention to, such as the piece a puzzle hint points at. */
+  highlight?: string | null;
 }
 
 const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: "rgba(250, 204, 21, 0.4)" };
 const SELECTED_STYLE: CSSProperties = { backgroundColor: "rgba(14, 165, 233, 0.45)" };
 const TARGET_STYLE: CSSProperties = { background: "radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)" };
+const HINT_STYLE: CSSProperties = { boxShadow: "inset 0 0 0 4px rgba(14, 165, 233, 0.9)", backgroundColor: "rgba(14, 165, 233, 0.25)" };
 const CAPTURE_STYLE: CSSProperties = { background: "radial-gradient(circle, transparent 58%, rgba(15, 23, 42, 0.35) 60%)" };
 
-export default function Board({ fen, orientation, lastMove, lastMoveLabel, bestMove, onMove }: Props) {
+export default function Board({ fen, orientation, lastMove, lastMoveLabel, bestMove, onMove, highlight = null }: Props) {
   // The selection belongs to one position; moving on (by any means) clears it.
   const [selection, setSelection] = useState<{ fen: string; square: string } | null>(null);
   const selected = selection?.fen === fen ? selection.square : null;
@@ -44,6 +47,7 @@ export default function Board({ fen, orientation, lastMove, lastMoveLabel, bestM
     squareStyles[lastMove.from] = LAST_MOVE_STYLE;
     squareStyles[lastMove.to] = LAST_MOVE_STYLE;
   }
+  if (highlight) squareStyles[highlight] = { ...squareStyles[highlight], ...HINT_STYLE };
   if (selected) squareStyles[selected] = SELECTED_STYLE;
   for (const [square, capture] of targets) {
     squareStyles[square] = { ...squareStyles[square], ...(capture ? CAPTURE_STYLE : TARGET_STYLE) };
