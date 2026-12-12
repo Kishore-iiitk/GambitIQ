@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classifyMove, moveAccuracy, moverWin, type ClassifyInput } from "./classify";
+import { moveAccuracy } from "./accuracy";
+import { classifyMove, moverWin, type ClassifyInput } from "./classify";
 import { parsePgn } from "./pgn";
 import { SAMPLE_PGN } from "./sampleGames";
 import type { PositionAnalysis, Score } from "./types";
@@ -33,8 +34,8 @@ describe("moverWin / moveAccuracy", () => {
   it("follows the Lichess accuracy curve", () => {
     expect(moveAccuracy(50, 50)).toBe(100);
     expect(moveAccuracy(50, 60)).toBe(100);
-    expect(moveAccuracy(60, 50)).toBeCloseTo(64.6, 1);
-    expect(moveAccuracy(100, 0)).toBe(0);
+    expect(moveAccuracy(60, 50)).toBeCloseTo(45.03, 2);
+    expect(moveAccuracy(100, 0)).toBeLessThan(0.01);
   });
 });
 

@@ -8,6 +8,7 @@
 // (labels, win% before/after per move, accuracy). Re-running resumes where it stopped.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { ACCURACY_MODEL } from "@/lib/accuracy";
 import { StockfishEngine } from "@/lib/engine";
 import { nodeTransport } from "@/lib/nodeEngine";
 import type { OpeningBook } from "@/lib/openings";
@@ -66,6 +67,8 @@ for (const record of mine) {
       depth,
       analysis,
       review: {
+        // Which accuracy formula the app used, so research scripts can check they agree with it.
+        accuracyModel: ACCURACY_MODEL,
         accuracy: review.accuracy,
         whiteWins: refinedWhiteWins,
         moves: review.moves.map((m, i) => ({

@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { moveAccuracy } from "./accuracy";
 import { hangingLoss, materialLostToReply } from "./material";
 import { winPercent } from "./score";
 import type { Color, GameMove, PositionAnalysis, Score } from "./types";
@@ -34,7 +35,7 @@ export interface MoveReview {
   winAfter: number;
   /** winBefore - winAfter, never negative. */
   loss: number;
-  /** Per-move accuracy (0-100), Lichess formula. */
+  /** Per-move accuracy (0-100), calibrated against Chess.com (see accuracy.ts). */
   accuracy: number;
   /** Engine's best move in the position before this move (UCI). */
   bestMove: string | null;
@@ -54,14 +55,6 @@ export interface ClassifyInput {
 export function moverWin(score: Score, color: Color): number {
   const white = winPercent(score);
   return color === "w" ? white : 100 - white;
-}
-
-/** Lichess per-move accuracy from the mover's winning chance before and after. */
-export function moveAccuracy(winBefore: number, winAfter: number): number {
-  if (winAfter >= winBefore) return 100;
-  const drop = winBefore - winAfter;
-  const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * drop) - 3.166924740191411 + 1;
-  return Math.max(0, Math.min(100, raw));
 }
 
 function sameScore(a: Score, b: Score): boolean {

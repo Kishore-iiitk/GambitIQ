@@ -42,7 +42,8 @@ class Side:
     rating: int
     time_class: str
     target: float  # Chess.com accuracy
-    app: float  # accuracy the app currently shows
+    app: float  # accuracy the app showed when the game was analysed
+    app_model: dict | None  # the app's calibrated parameters then, or None for the old Lichess method
     before: np.ndarray  # mover's win% before each of their moves (Lichess curve)
     after: np.ndarray
     book: np.ndarray  # bool per move
@@ -81,6 +82,7 @@ def load() -> list[Side]:
                         time_class=r["time_class"],
                         target=r[f"accuracy_{key}"],
                         app=rv["accuracy"][key],
+                        app_model=rv.get("accuracyModel"),
                         before=wb,
                         after=wa,
                         book=np.array([moves[i]["label"] == "book" for i in idx]),
@@ -208,15 +210,21 @@ def main() -> None:
     y = np.array([s.target for s in sides])
     app = np.array([s.app for s in sides])
 
-    # 1. Parity with the web app.
-    ours = np.array([lichess_game_accuracy(s) for s in sides])
-    parity = float(np.max(np.abs(ours - app)))
+    # 1. Parity with the web app, using whichever formula the app had when the data was made.
+    def app_formula(s: Side) -> float:
+        if s.app_model is None:
+            return lichess_game_accuracy(s)
+        m = s.app_model
+        return model_accuracy(s, Params(m["slope"], m["decay"], m["q"]))
+
+    parity = float(np.max(np.abs(np.array([app_formula(s) for s in sides]) - app)))
     print(f"parity with the app: max difference {parity:.2e}")
     assert parity < 1e-6, "Python re-implementation drifted from the app"
 
     results: dict = {"games": games, "sides": len(sides)}
 
-    # 2. Baseline.
+    # 2. Baseline: the Lichess method the app used before calibration.
+    app = np.array([lichess_game_accuracy(s) for s in sides])
     results["current (Lichess method)"] = metrics(app, y)
 
     # 3. Candidates, cross-validated.
@@ -266,7 +274,7 @@ def main() -> None:
         m = np.array([s.time_class == tc for s in sides])
         results["by time control"][tc] = {"n": int(m.sum()), "current": metrics(app[m], y[m])["mae"], "chosen": metrics(pred[m], y[m])["mae"]}
 
-    (HERE / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    (HERE / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(results, indent=2))
 
     # Figures.

@@ -1,88 +1,88 @@
 {
-  "games": 41,
-  "sides": 82,
+  "games": 299,
+  "sides": 598,
   "current (Lichess method)": {
-    "mae": 6.97,
-    "rmse": 10.96,
-    "bias": 1.62,
-    "r": 0.689,
-    "within_5": 0.561
+    "mae": 6.95,
+    "rmse": 9.95,
+    "bias": 1.89,
+    "r": 0.747,
+    "within_5": 0.493
   },
   "linear rescale of current": {
-    "mae": 6.69,
-    "rmse": 9.43,
-    "bias": -0.21,
-    "r": 0.652,
-    "within_5": 0.512
+    "mae": 6.36,
+    "rmse": 8.76,
+    "bias": -0.04,
+    "r": 0.738,
+    "within_5": 0.52
   },
   "power mean": {
-    "mae": 4.51,
-    "rmse": 6.15,
-    "bias": 0.05,
-    "r": 0.871,
-    "within_5": 0.659
+    "mae": 3.62,
+    "rmse": 4.83,
+    "bias": -0.06,
+    "r": 0.929,
+    "within_5": 0.742
   },
   "power mean + rating": {
-    "mae": 4.49,
-    "rmse": 6.14,
-    "bias": -0.5,
-    "r": 0.874,
-    "within_5": 0.622
+    "mae": 3.65,
+    "rmse": 4.86,
+    "bias": -0.08,
+    "r": 0.928,
+    "within_5": 0.758
   },
   "chosen": {
     "model": "power mean",
-    "slope": 0.0018680354516178237,
-    "decay": 0.12000761835192618,
-    "q": 0.16366973164860338
+    "slope": 0.002845238957727201,
+    "decay": 0.10265727447214838,
+    "q": 0.27109516400799094
   },
   "power mean + rating (full fit)": {
-    "slope": 0.0035901420000595836,
-    "decay": 0.07320183927263954,
-    "q": 0.00018825449846665912,
-    "rating_decay": 0.00023068159370936693
+    "slope": 0.003099642132909729,
+    "decay": 0.09333392955542862,
+    "q": 0.2112411418079942,
+    "rating_decay": -0.14698182068135052
   },
   "by rating": {
     "0-700": {
-      "n": 15,
-      "current": 8.76,
-      "chosen": 6.18
+      "n": 101,
+      "current": 9.36,
+      "chosen": 5.22
     },
     "700-1100": {
-      "n": 12,
-      "current": 9.4,
-      "chosen": 5.59
+      "n": 96,
+      "current": 7.96,
+      "chosen": 3.67
     },
     "1100-1500": {
-      "n": 19,
-      "current": 8.02,
-      "chosen": 5.3
+      "n": 104,
+      "current": 7.16,
+      "chosen": 3.65
     },
     "1500-1900": {
-      "n": 12,
-      "current": 5.74,
-      "chosen": 4.11
+      "n": 100,
+      "current": 6.4,
+      "chosen": 3.27
     },
     "1900-2300": {
-      "n": 12,
-      "current": 6.06,
-      "chosen": 3.52
+      "n": 97,
+      "current": 6.29,
+      "chosen": 2.91
     },
     "2300-4000": {
-      "n": 12,
-      "current": 2.81,
-      "chosen": 1.5
+      "n": 100,
+      "current": 4.51,
+      "chosen": 2.96
     }
   },
   "by time control": {
     "blitz": {
-      "n": 52,
-      "current": 6.89,
-      "chosen": 4.3
+      "n": 322,
+      "current": 6.81,
+      "chosen": 3.53
     },
     "rapid": {
-      "n": 30,
+      "n": 276,
       "current": 7.11,
-      "chosen": 4.88
+      "chosen": 3.72
     }
   }
 }

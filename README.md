@@ -6,13 +6,13 @@ Chess game review in the browser. Paste a game in PGN (or import one from Liches
 
 A personal coach, a data pipeline and ML models are next. See the [roadmap](ROADMAP.md).
 
-## Features (v0.3)
+## Features (v0.4)
 
 - Paste a PGN or upload a `.pgn` file (Lichess and Chess.com exports work, including clocks, comments and variations)
 - Import your recent games by Lichess or Chess.com username
 - Stockfish 19 analysis of every position, top 3 lines each, at a depth you choose
 - Move labels: Book, Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Blunder
-- Accuracy for both players (Lichess's published method) and a game summary
+- Accuracy for both players, calibrated to match Chess.com's (typically within 3–4 points, [how](research/accuracy-calibration/README.md)), and a game summary
 - Opening detection from the Lichess opening database (3,800+ named lines)
 - Board with label badge, best-move arrow and last-move highlight; flip; keyboard navigation
 - Explore your own ideas: move pieces (drag or click) or click an engine line, and Stockfish analyses and labels every move of the side line

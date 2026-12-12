@@ -37,10 +37,17 @@ Scores are converted to the mover's winning chance (Lichess formula):
 ```
 Win%      = 50 + 50 · (2 / (1 + e^(−0.00368208 · cp)) − 1)     (cp capped at ±1000)
 loss      = mover's Win% before the move − mover's Win% after it
-Accuracy  = 103.1668 · e^(−0.04354 · loss) − 3.1669             (per move, clamped 0–100)
 ```
 
-Game accuracy combines per-move accuracies (volatility-weighted mean + harmonic mean, as Lichess does).
+Labels use this loss. **Accuracy** uses a model calibrated against Chess.com's own scores on 299 games ([research/accuracy-calibration](research/accuracy-calibration/README.md)):
+
+```
+win′      = 100 / (1 + e^(−0.002845 · cp))                       (gentler curve than Lichess)
+move acc  = 100 · e^(−0.1027 · (win′ before − win′ after))        (per move; best move = 100)
+game acc  = power mean of move accuracies, exponent 0.2711       (between average and geometric mean)
+```
+
+Mean absolute difference from Chess.com on held-out games: 3.6 points (7.0 with the Lichess formula used before).
 
 **Game-line correction.** Each position is analysed separately, so the engine can misjudge a move at one position and only see the truth one move later (e.g. in the Opera Game it rates 15...Nxd7 at +3.5, then finds mate in 2 after it). Before labelling, the game is walked backwards: the played move's score at each position is replaced by the (already corrected) score of the position it led to, and the best line is re-picked. Labels and accuracy use the corrected scores; the eval bar, graph and engine lines show the engine's raw output.
 
@@ -90,6 +97,7 @@ Labels are checked in this order; the first match wins:
 - [ ] ETL: Lichess monthly dumps (games with `%eval` / `%clk`) and puzzle database → Parquet / Postgres
 - [ ] Scheduled runs with GitHub Actions
 - [ ] EDA notebooks; win-probability curve fitted per rating band vs the Lichess constant
+- [x] Accuracy calibrated against Chess.com: 299 rated games, 5-fold CV, error 7.0 → 3.6 points ([write-up](research/accuracy-calibration/README.md))
 
 ### Phase 6: Coach v2 & ML
 - [ ] Weakness profile per player (motif, phase, opening, time pressure)

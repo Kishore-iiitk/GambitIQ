@@ -20,9 +20,9 @@ Set `NEXT_PUBLIC_API_URL` (e.g. in `.env.local`) to the API's address to turn on
 | `src/lib/engine.ts` | Stockfish Web Worker wrapper (UCI) |
 | `src/lib/uci.ts` | Parses engine `info` lines, converts scores to White's view |
 | `src/lib/score.ts` | Win% (Lichess formula) and score formatting |
-| `src/lib/classify.ts` | Move labels (Book … Blunder) and per-move accuracy |
+| `src/lib/classify.ts` | Move labels (Book … Blunder) |
 | `src/lib/material.ts` | Material counting and sacrifice detection |
-| `src/lib/accuracy.ts` | Game accuracy per player (Lichess method) |
+| `src/lib/accuracy.ts` | Per-move and game accuracy, calibrated against Chess.com |
 | `src/lib/openings.ts` | Opening book lookup (`public/data/openings.json`) |
 | `src/lib/review.ts` | Game-line correction, labels, counts, accuracy for a whole game |
 | `src/lib/san.ts` | Engine lines (UCI) → readable SAN |
