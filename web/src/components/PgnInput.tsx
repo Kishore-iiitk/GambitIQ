@@ -54,8 +54,8 @@ export default function PgnInput({ onSubmit }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       {apiEnabled && <ImportPanel onPick={handlePick} />}
-      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4">
-        <label htmlFor="pgn" className="text-sm font-medium text-zinc-300">
+      <form onSubmit={handleSubmit} className="glass flex w-full flex-col gap-4 rounded-2xl p-5">
+        <label htmlFor="pgn" className="text-sm font-medium text-soft">
           Paste your game in PGN format
         </label>
         <textarea
@@ -68,7 +68,7 @@ export default function PgnInput({ onSubmit }: Props) {
           rows={12}
           spellCheck={false}
           placeholder={'[White "You"]\n[Black "Opponent"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 ...'}
-          className="w-full resize-y rounded-lg border border-zinc-700 bg-zinc-900 p-3 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+          className="w-full resize-y rounded-xl border border-line-strong bg-field p-3 font-mono text-sm text-fg placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none"
         />
   
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -78,21 +78,21 @@ export default function PgnInput({ onSubmit }: Props) {
               setPgn(SAMPLE_PGN);
               setError(null);
             }}
-            className="rounded-md border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800"
+            className="rounded-full border border-line-strong bg-chip px-3.5 py-1.5 transition-colors text-soft hover:bg-hover"
           >
             Load sample game
           </button>
-          <label className="cursor-pointer rounded-md border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800">
+          <label className="cursor-pointer rounded-full border border-line-strong bg-chip px-3.5 py-1.5 transition-colors text-soft hover:bg-hover">
             Upload .pgn
             <input type="file" accept=".pgn,.txt,text/plain" onChange={handleFile} className="sr-only" />
           </label>
   
-          <label className="ml-auto flex items-center gap-2 text-zinc-400">
+          <label className="ml-auto flex items-center gap-2 text-muted">
             Analysis
             <select
               value={depth}
               onChange={(e) => setDepth(Number(e.target.value))}
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100"
+              className="rounded-full border border-line-strong bg-field px-3 py-1.5 text-fg"
             >
               {DEPTH_OPTIONS.map((o) => (
                 <option key={o.depth} value={o.depth}>
@@ -104,7 +104,7 @@ export default function PgnInput({ onSubmit }: Props) {
         </div>
   
         {error && (
-          <p role="alert" className="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+          <p role="alert" className="alert-error">
             {error}
           </p>
         )}
@@ -112,11 +112,11 @@ export default function PgnInput({ onSubmit }: Props) {
         <button
           type="submit"
           disabled={!pgn.trim()}
-          className="rounded-lg bg-sky-600 px-4 py-2.5 font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full bg-sky-600 px-4 py-2.5 font-semibold text-white shadow-[var(--shadow)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Review game
         </button>
-        <p className="text-center text-xs text-zinc-500">
+        <p className="text-center text-xs text-subtle">
           Analysis runs in your browser with Stockfish. Your game is only sent to the server if you choose to share it.
         </p>
       </form>

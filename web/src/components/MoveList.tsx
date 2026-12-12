@@ -41,7 +41,7 @@ export default function MoveList({ moves, reviews, ply, onSelectPly }: Props) {
   }, [ply]);
 
   const cell = (move: GameMove | null) => {
-    if (!move) return <span className="px-2 py-1 text-zinc-600">…</span>;
+    if (!move) return <span className="px-2 py-1 text-faint">…</span>;
     const active = move.ply === ply;
     const review = reviews[move.ply - 1];
     return (
@@ -50,7 +50,7 @@ export default function MoveList({ moves, reviews, ply, onSelectPly }: Props) {
         onClick={() => onSelectPly(move.ply)}
         aria-current={active ? "true" : undefined}
         className={`flex w-full items-center justify-between gap-1 rounded px-2 py-1 text-left font-mono ${
-          active ? "bg-sky-600 text-white" : "text-zinc-200 hover:bg-zinc-800"
+          active ? "bg-sky-600 text-white" : "text-soft hover:bg-hover"
         }`}
       >
         <span>{move.san}</span>
@@ -60,11 +60,11 @@ export default function MoveList({ moves, reviews, ply, onSelectPly }: Props) {
   };
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/60 p-1 text-sm">
+    <div className="glass max-h-72 min-h-32 overflow-y-auto rounded-2xl p-1 text-sm lg:max-h-none lg:flex-1">
       <div className="grid grid-cols-[2.5rem_1fr_1fr] gap-x-1">
         {toRows(moves).map((row) => (
           <div key={row.moveNumber} className="contents">
-            <span className="px-1 py-1 text-right text-zinc-500">{row.moveNumber}.</span>
+            <span className="px-1 py-1 text-right text-subtle">{row.moveNumber}.</span>
             {cell(row.white)}
             {cell(row.black)}
           </div>

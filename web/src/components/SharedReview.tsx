@@ -52,19 +52,19 @@ export default function SharedReview({ slug }: { slug: string }) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6">
       <SiteHeader>
-        <Link href="/" className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800">
+        <Link href="/" className="rounded-full border border-line-strong bg-chip px-3.5 py-1.5 transition-colors text-sm text-soft hover:bg-hover">
           Review your game
         </Link>
       </SiteHeader>
 
       {state.status === "loading" && (
-        <p className="text-sm text-zinc-400" aria-live="polite">
+        <p className="text-sm text-muted" aria-live="polite">
           Loading review…
           {state.slow && " Waking up the server. Free hosting sleeps when idle, so this can take up to a minute."}
         </p>
       )}
       {state.status === "error" && (
-        <p role="alert" className="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="alert-error">
           {state.message}
         </p>
       )}

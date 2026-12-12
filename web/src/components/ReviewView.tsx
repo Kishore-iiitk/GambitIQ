@@ -151,40 +151,49 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
             </div>
           </div>
           <PlayerTag label={bottom.name} accuracy={bottom.acc} />
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3">
-          <MoveInsight move={lastMove} review={lastReview ?? null} opening={review?.opening ?? null} />
-          {variation && (
-            <ExplorePanel
-              from={game.moves[variation.startPly - 1] ?? null}
-              moves={variation.moves}
-              reviews={sideReviews}
-              index={nav.index}
-              onSeek={(index) => dispatch({ type: "seek", index })}
-              onExit={() => dispatch({ type: "exit" })}
-            />
-          )}
-          <EngineLines
-            fen={fen}
-            analysis={analysis}
-            status={inSideLine ? "analyzing" : status}
-            onPlayMove={(uci) => handleMove(uciToInput(uci))}
-          />
-          <MoveList moves={game.moves} reviews={reviews} ply={ply} onSelectPly={goTo} />
-          <div className="flex gap-2" role="group" aria-label="Move navigation">
+          {/* Always in the same place: under the board, and pinned to the bottom of the screen on phones. */}
+          <div
+            className="glass sticky bottom-3 z-20 mt-1 flex gap-1.5 rounded-2xl p-1.5 lg:static"
+            role="group"
+            aria-label="Move navigation"
+          >
             <NavButton label="First move" onClick={() => goTo(0)}>⏮</NavButton>
             <NavButton label="Previous move" onClick={() => dispatch({ type: "back" })}>◀</NavButton>
             <NavButton label="Next move" onClick={() => dispatch({ type: "forward" })}>▶</NavButton>
             <NavButton label="Last move" onClick={() => goTo(lastPly)}>⏭</NavButton>
             <NavButton label="Flip board" onClick={flip}>⇅</NavButton>
           </div>
-          <p className="text-xs text-zinc-500">
-            Move pieces or click an engine line to explore other moves. Keys: ← → to step, Home/End to jump, Esc to
-            return to the game, F to flip.
-          </p>
+        </div>
+
+        {/* On wide screens this column is exactly as tall as the board column; the move list scrolls inside it. */}
+        <div className="relative min-w-0">
+          <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
+            <MoveInsight move={lastMove} review={lastReview ?? null} opening={review?.opening ?? null} />
+            {variation && (
+              <ExplorePanel
+                from={game.moves[variation.startPly - 1] ?? null}
+                moves={variation.moves}
+                reviews={sideReviews}
+                index={nav.index}
+                onSeek={(index) => dispatch({ type: "seek", index })}
+                onExit={() => dispatch({ type: "exit" })}
+              />
+            )}
+            <EngineLines
+              fen={fen}
+              analysis={analysis}
+              status={inSideLine ? "analyzing" : status}
+              onPlayMove={(uci) => handleMove(uciToInput(uci))}
+            />
+            <MoveList moves={game.moves} reviews={reviews} ply={ply} onSelectPly={goTo} />
+          </div>
         </div>
       </div>
+
+      <p className="-mt-1 text-xs text-subtle">
+        Move pieces or click an engine line to explore other moves. Keys: ← → to step, Home/End to jump, Esc to return
+        to the game, F to flip.
+      </p>
 
       <EvalGraph moves={game.moves} results={results} reviews={reviews} ply={ply} onSelectPly={goTo} />
 
@@ -195,10 +204,10 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
 
 function PlayerTag({ label, accuracy }: { label: string; accuracy: number | null | undefined }) {
   return (
-    <div className="flex items-center justify-between pl-11 text-sm font-medium text-zinc-300">
+    <div className="flex items-center justify-between pl-11 text-sm font-medium text-soft">
       <span className="truncate">{label}</span>
       {accuracy != null && (
-        <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-200" title="Accuracy">
+        <span className="rounded-full bg-chip px-2.5 py-0.5 font-mono text-xs text-soft" title="Accuracy">
           {accuracy.toFixed(1)}%
         </span>
       )}
@@ -213,7 +222,7 @@ function NavButton({ label, onClick, children }: { label: string; onClick: () =>
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex-1 rounded-md border border-zinc-700 bg-zinc-900 py-2 text-zinc-200 hover:bg-zinc-800"
+      className="flex-1 rounded-xl py-2 text-lg leading-none text-soft transition-colors hover:bg-hover hover:text-fg active:scale-95"
     >
       {children}
     </button>
@@ -235,7 +244,7 @@ function AnalysisProgress({
 }) {
   if (status === "error") {
     return (
-      <p role="alert" className="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+      <p role="alert" className="alert-error">
         Analysis stopped: {error}
       </p>
     );
@@ -249,11 +258,11 @@ function AnalysisProgress({
         : `Analysing position ${Math.min(done + 1, total)} of ${total} · depth ${depth}`;
   return (
     <div className="flex flex-col gap-1">
-      <div className="text-xs text-zinc-400" aria-live="polite">
+      <div className="text-xs text-muted" aria-live="polite">
         {text}
       </div>
-      <div className="h-1 w-full overflow-hidden rounded bg-zinc-800">
-        <div className="h-full bg-sky-500 transition-[width] duration-300" style={{ width: `${percent}%` }} />
+      <div className="h-1 w-full overflow-hidden rounded-full bg-chip">
+        <div className="h-full rounded-full bg-sky-600 transition-[width] duration-300" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );

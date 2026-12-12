@@ -27,7 +27,7 @@ export default function ReviewApp() {
               setReview(null);
               window.history.replaceState(null, "", "/");
             }}
-            className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
+            className="rounded-full border border-line-strong bg-chip px-3.5 py-1.5 transition-colors text-sm text-soft hover:bg-hover"
           >
             New game
           </button>

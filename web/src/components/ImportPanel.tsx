@@ -50,10 +50,10 @@ export default function ImportPanel({ onPick }: Props) {
   }
 
   return (
-    <section aria-label="Import games" className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
-      <h2 className="text-sm font-medium text-zinc-300">Import your recent games</h2>
+    <section aria-label="Import games" className="flex flex-col gap-3 glass rounded-2xl p-4">
+      <h2 className="text-sm font-medium text-soft">Import your recent games</h2>
       <form onSubmit={search} className="flex flex-wrap gap-2">
-        <div className="flex overflow-hidden rounded-md border border-zinc-700" role="radiogroup" aria-label="Platform">
+        <div className="flex overflow-hidden rounded-full border border-line-strong bg-chip" role="radiogroup" aria-label="Platform">
           {PLATFORMS.map((p) => (
             <button
               key={p.id}
@@ -61,7 +61,7 @@ export default function ImportPanel({ onPick }: Props) {
               role="radio"
               aria-checked={platform === p.id}
               onClick={() => setPlatform(p.id)}
-              className={`px-3 py-1.5 text-sm ${platform === p.id ? "bg-zinc-700 text-white" : "text-zinc-400 hover:bg-zinc-800"}`}
+              className={`px-3 py-1.5 text-sm ${platform === p.id ? "bg-sky-600 text-white" : "text-muted hover:bg-hover"}`}
             >
               {p.name}
             </button>
@@ -74,42 +74,42 @@ export default function ImportPanel({ onPick }: Props) {
           aria-label="Username"
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-full border border-line-strong bg-field px-4 py-1.5 text-sm text-fg placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none"
         />
         <button
           type="submit"
           disabled={loading || !username.trim()}
-          className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+          className="rounded-full border border-line-strong bg-chip px-3.5 py-1.5 transition-colors text-sm text-soft hover:bg-hover disabled:opacity-40"
         >
           {loading ? "Searching…" : "Find games"}
         </button>
       </form>
 
       {slow && (
-        <p className="text-xs text-zinc-500" aria-live="polite">
+        <p className="text-xs text-subtle" aria-live="polite">
           Waking up the server. Free hosting sleeps when idle, so the first request can take up to a minute.
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       )}
-      {games && games.length === 0 && <p className="text-sm text-zinc-500">No recent standard games found.</p>}
+      {games && games.length === 0 && <p className="text-sm text-subtle">No recent standard games found.</p>}
       {games && games.length > 0 && (
-        <ul className="flex max-h-72 flex-col divide-y divide-zinc-800 overflow-y-auto rounded-md border border-zinc-800">
+        <ul className="flex max-h-72 flex-col divide-y divide-line overflow-y-auto rounded-xl border border-line">
           {games.map((g) => (
             <li key={g.id}>
               <button
                 type="button"
                 onClick={() => onPick(g)}
-                className="flex w-full flex-col gap-0.5 px-3 py-2 text-left text-sm hover:bg-zinc-800"
+                className="flex w-full flex-col gap-0.5 px-3 py-2 text-left text-sm hover:bg-hover"
               >
-                <span className="text-zinc-100">
-                  {player(g.white, g.whiteElo)} <span className="text-zinc-500">vs</span> {player(g.black, g.blackElo)}
-                  <span className="ml-2 font-mono text-xs text-zinc-400">{g.result}</span>
+                <span className="text-fg">
+                  {player(g.white, g.whiteElo)} <span className="text-subtle">vs</span> {player(g.black, g.blackElo)}
+                  <span className="ml-2 font-mono text-xs text-muted">{g.result}</span>
                 </span>
-                <span className="text-xs text-zinc-500">
+                <span className="text-xs text-subtle">
                   {[g.timeClass, formatDate(g.playedAt), g.opening].filter(Boolean).join(" · ")}
                 </span>
               </button>

@@ -62,12 +62,12 @@ export default function ShareBar({ game, results, review, depth, origin, initial
             value={link}
             aria-label="Share link"
             onFocus={(e) => e.target.select()}
-            className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-zinc-300"
+            className="min-w-0 flex-1 rounded-full border border-line-strong bg-field px-4 py-1.5 font-mono text-xs text-soft"
           />
           <button
             type="button"
             onClick={copy}
-            className="rounded-md bg-sky-600 px-3 py-1.5 font-medium text-white hover:bg-sky-500"
+            className="rounded-full bg-sky-600 px-4 py-1.5 font-medium text-white transition hover:brightness-110"
           >
             {copied ? "Copied" : "Copy link"}
           </button>
@@ -78,19 +78,19 @@ export default function ShareBar({ game, results, review, depth, origin, initial
           onClick={save}
           disabled={!ready || saving}
           title={ready ? undefined : "Available when the analysis is complete"}
-          className="rounded-md bg-sky-600 px-3 py-1.5 font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full bg-sky-600 px-4 py-1.5 font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {saving ? "Saving…" : "Save & share"}
         </button>
       )}
       {origin.url && origin.source !== "paste" && (
-        <a href={origin.url} target="_blank" rel="noreferrer" className="text-zinc-400 underline hover:text-zinc-200">
+        <a href={origin.url} target="_blank" rel="noreferrer" className="text-muted underline hover:text-soft">
           View on {PLATFORM_NAMES[origin.source]}
         </a>
       )}
-      {slow && <span className="text-xs text-zinc-500">Waking up the server, this can take up to a minute…</span>}
+      {slow && <span className="text-xs text-subtle">Waking up the server, this can take up to a minute…</span>}
       {error && (
-        <span role="alert" className="text-red-300">
+        <span role="alert" className="text-err">
           {error}
         </span>
       )}

@@ -40,7 +40,7 @@ export default function EvalGraph({ moves, results, reviews, ply, onSelectPly }:
   });
 
   return (
-    <div className="h-32 w-full rounded-lg bg-zinc-800" aria-label="Evaluation graph">
+    <div className="h-32 w-full overflow-hidden rounded-2xl bg-[#262931] shadow-[var(--shadow)] ring-1 ring-line" aria-label="Evaluation graph">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
@@ -53,7 +53,7 @@ export default function EvalGraph({ moves, results, reviews, ply, onSelectPly }:
         >
           <XAxis dataKey="ply" hide />
           <YAxis domain={[0, 100]} hide />
-          <ReferenceLine y={50} stroke="#71717a" strokeDasharray="3 3" />
+          <ReferenceLine y={50} stroke="#8a8a94" strokeDasharray="3 3" />
           <ReferenceLine x={ply} stroke="#0ea5e9" strokeWidth={2} />
           <Tooltip
             cursor={{ stroke: "#a1a1aa" }}
@@ -61,8 +61,8 @@ export default function EvalGraph({ moves, results, reviews, ply, onSelectPly }:
               const point = payload?.[0]?.payload as Point | undefined;
               if (!active || !point) return null;
               return (
-                <div className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200">
-                  {point.label} <span className="ml-1 font-mono text-zinc-400">{point.evalText}</span>
+                <div className="rounded-lg border border-line bg-panel-strong px-2 py-1 text-xs text-soft shadow-[var(--shadow)] backdrop-blur-xl">
+                  {point.label} <span className="ml-1 font-mono text-muted">{point.evalText}</span>
                   {point.moveLabel && (
                     <span className="ml-1" style={{ color: LABEL_META[point.moveLabel].background }}>
                       {LABEL_META[point.moveLabel].name}

@@ -33,10 +33,10 @@ export default function MoveInsight({ move, review, opening }: Props) {
   let content;
   if (!move) {
     content = (
-      <p className="text-zinc-300">
+      <p className="text-soft">
         Starting position
         {opening && (
-          <span className="text-zinc-500">
+          <span className="text-subtle">
             {" "}
             · {opening.eco} {opening.name}
           </span>
@@ -44,7 +44,7 @@ export default function MoveInsight({ move, review, opening }: Props) {
       </p>
     );
   } else if (!review) {
-    content = <p className="text-zinc-500">Analysing {move.san}…</p>;
+    content = <p className="text-subtle">Analysing {move.san}…</p>;
   } else {
     const meta = LABEL_META[review.label];
     const moveText = `${move.moveNumber}${move.color === "w" ? "." : "..."} ${move.san}`;
@@ -53,11 +53,11 @@ export default function MoveInsight({ move, review, opening }: Props) {
       <div className="flex items-start gap-3">
         <LabelBadge label={review.label} size="lg" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="font-medium text-zinc-100">
+          <p className="font-medium text-fg">
             {moveText} <span style={{ color: meta.background }}>{meta.phrase}</span>
           </p>
-          {detail && <p className="text-zinc-400">{detail}</p>}
-          <p className="text-xs text-zinc-500">
+          {detail && <p className="text-muted">{detail}</p>}
+          <p className="text-xs text-subtle">
             Win chance {pct(review.winBefore)} → {pct(review.winAfter)}
             {review.loss >= 1 && <span> (−{pct(review.loss)})</span>}
           </p>
@@ -67,7 +67,7 @@ export default function MoveInsight({ move, review, opening }: Props) {
   }
 
   return (
-    <section aria-label="Move review" aria-live="polite" className="min-h-[4.5rem] rounded-lg border border-zinc-800 bg-zinc-900/60 p-3 text-sm">
+    <section aria-label="Move review" aria-live="polite" className="glass min-h-[4.5rem] shrink-0 rounded-2xl p-3 text-sm">
       {content}
     </section>
   );

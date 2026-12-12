@@ -17,15 +17,15 @@ const moveText = (m: GameMove, first: boolean) =>
 
 export default function ExplorePanel({ from, moves, reviews, index, onSeek, onExit }: Props) {
   return (
-    <section aria-label="Side line" className="rounded-lg border border-sky-900/70 bg-sky-950/30 p-3 text-sm">
+    <section aria-label="Side line" className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm shadow-[var(--shadow)] backdrop-blur-xl">
       <header className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs text-sky-200/80">
+        <span className="text-xs text-sky-700 dark:text-sky-200/80">
           Exploring a side line from {from ? moveText(from, true) : "the starting position"}
         </span>
         <button
           type="button"
           onClick={onExit}
-          className="rounded-md border border-sky-800 px-2.5 py-1 text-xs font-medium text-sky-100 hover:bg-sky-900/60"
+          className="rounded-full border border-sky-500/40 px-3 py-1 text-xs font-medium text-sky-700 hover:bg-sky-500/15 dark:text-sky-100"
         >
           Back to game
         </button>
@@ -38,7 +38,7 @@ export default function ExplorePanel({ from, moves, reviews, index, onSeek, onEx
               onClick={() => onSeek(i + 1)}
               aria-current={index === i + 1 ? "true" : undefined}
               className={`flex items-center gap-1 rounded px-1.5 py-1 ${
-                index === i + 1 ? "bg-sky-600 text-white" : "text-zinc-200 hover:bg-zinc-800"
+                index === i + 1 ? "bg-sky-600 text-white" : "text-soft hover:bg-hover"
               }`}
             >
               {moveText(m, i === 0)}

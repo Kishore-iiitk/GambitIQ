@@ -1,16 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import ThemeToggle from "./ThemeToggle";
 
+/** Floating glass bar that stays at the top while the page scrolls. */
 export default function SiteHeader({ children }: { children?: ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-4">
-      <Link href="/" className="group">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-50">
-          Gambit<span className="text-sky-400">IQ</span>
-        </h1>
-        <p className="text-sm text-zinc-500 group-hover:text-zinc-400">Chess game review powered by Stockfish</p>
+    <header className="glass sticky top-3 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 py-2.5">
+      <Link href="/" className="group flex items-baseline gap-3">
+        <span className="text-xl font-bold tracking-tight text-fg">
+          Gambit<span className="text-accent">IQ</span>
+        </span>
+        <span className="hidden text-sm text-subtle group-hover:text-muted sm:inline">Chess game review powered by Stockfish</span>
       </Link>
-      {children}
+      <div className="flex items-center gap-2">
+        {children}
+        <ThemeToggle />
+      </div>
     </header>
   );
 }
