@@ -89,9 +89,9 @@ Labels are checked in this order; the first match wins:
 - [x] Import games by Lichess / Chess.com username (public APIs)
 - [x] Personal stats dashboard (SQL analytics: accuracy over time, blunders by opening and game phase), with batch analysis of recent games
 
-### Phase 4: Coach v1 (rule-based)
-- [ ] Tactic detectors: hanging pieces, forks, pins, skewers, discovered attacks, back-rank threats, missed mates, trapped pieces
-- [ ] Template explanations grounded in engine facts
+### Phase 4: Coach v1 (rule-based) ✅
+- [x] Tactic detectors: hanging pieces, forks, pins, skewers, discovered attacks, back-rank threats, missed mates, trapped pieces
+- [x] Template explanations grounded in engine facts: a tactic is only named when the engine's line goes on to win one of its targets, and an amount of material only when it holds at two depths of the line
 
 ### Phase 5: Data pipeline
 - [ ] ETL: Lichess monthly dumps (games with `%eval` / `%clk`) and puzzle database → Parquet / Postgres

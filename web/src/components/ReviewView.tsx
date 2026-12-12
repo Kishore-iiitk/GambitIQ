@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useReducer, useState } from "react";
 import Board from "./Board";
-import EngineLines from "./EngineLines";
+import EngineLines, { SHOWN_MOVES } from "./EngineLines";
 import EvalBar from "./EvalBar";
 import EvalGraph from "./EvalGraph";
 import ExplorePanel from "./ExplorePanel";
@@ -16,6 +16,8 @@ import { useGameReview } from "@/hooks/useGameReview";
 import { useLiveAnalysis } from "@/hooks/useLiveAnalysis";
 import { apiEnabled, type GameOrigin } from "@/lib/api";
 import { classifyMove } from "@/lib/classify";
+import { cachedCoachNotes } from "@/lib/coach";
+import { cachedPvToSan } from "@/lib/san";
 import {
   exploreReducer,
   initialExplore,
@@ -73,6 +75,36 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [lastPly]);
 
+  // Once the analysis is done, prepare every move's engine lines and coach notes in idle time,
+  // so stepping through the game never has to work them out on the spot.
+  useEffect(() => {
+    if (status !== "done" || !review) return;
+    let cancelled = false;
+    let i = 0;
+    const idle: (cb: (d: { timeRemaining(): number }) => void) => unknown =
+      typeof window.requestIdleCallback === "function"
+        ? (cb) => window.requestIdleCallback(cb)
+        : (cb) => setTimeout(() => cb({ timeRemaining: () => 8 }), 50);
+    const work = (deadline: { timeRemaining(): number }) => {
+      while (!cancelled && i < results.length && deadline.timeRemaining() > 2) {
+        const here = results[i];
+        if (here) for (const line of here.lines) cachedPvToSan(here.fen, line.pv, SHOWN_MOVES);
+        const move = game.moves[i];
+        const label = review.moves[i]?.label;
+        const next = results[i + 1];
+        if (move && label && here && next) {
+          cachedCoachNotes({ move, previousMove: game.moves[i - 1] ?? null, label, before: here, after: next });
+        }
+        i++;
+      }
+      if (!cancelled && i < results.length) idle(work);
+    };
+    idle(work);
+    return () => {
+      cancelled = true;
+    };
+  }, [status, review, results, game]);
+
   // Analysis of any position: the game's own analysis first, then side-line analysis.
   const gameIndexByFen = useMemo(() => new Map(game.fens.map((f, i) => [f, i])), [game]);
   const analysisFor = (f: string): PositionAnalysis | null => {
@@ -82,7 +114,7 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
 
   const fen = shownFen(nav, game.fens);
   const inSideLine = variation !== null && nav.index > 0;
-  const { last: lastMove } = shownMoves(nav, game.moves);
+  const { last: lastMove, previous: previousMove } = shownMoves(nav, game.moves);
   const analysis = inSideLine ? analysisFor(fen) : results[ply];
 
   // While exploring, analyse the position on screen, and the one before it so the move can be labelled.
@@ -168,7 +200,14 @@ export default function ReviewView({ game, depth, origin, saved }: Props) {
         {/* On wide screens this column is exactly as tall as the board column; the move list scrolls inside it. */}
         <div className="relative min-w-0">
           <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
-            <MoveInsight move={lastMove} review={lastReview ?? null} opening={review?.opening ?? null} />
+            <MoveInsight
+              move={lastMove}
+              review={lastReview ?? null}
+              opening={review?.opening ?? null}
+              previous={previousMove}
+              before={lastMove ? (inSideLine ? analysisFor(lastMove.fenBefore) : results[ply - 1]) : null}
+              after={analysis}
+            />
             {variation && (
               <ExplorePanel
                 from={game.moves[variation.startPly - 1] ?? null}
